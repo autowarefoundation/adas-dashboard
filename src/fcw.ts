@@ -36,10 +36,61 @@ export function leadDistance(objectsMsg: Record<string, unknown>): number | null
   return typeof d === "number" ? d : null;
 }
 
-// The stack's FCW is a braking label, so the page's own warning replaces it.
+// One FCW for the page's own warning and for the stack's. The stack's FCW is a
+// braking label, so it comes late. But it comes before the stack's AEB, also
+// when the stack marks the lead late and the page has no distance for a TTC.
 export function withPageFcw(alerts: ActiveAlert[], warn: boolean): ActiveAlert[] {
   const rest = alerts.filter((a) => a.code !== "FCW");
-  return warn ? [...rest, FCW_ALERT] : rest;
+  return warn || rest.length < alerts.length ? [...rest, FCW_ALERT] : rest;
+}
+
+export const AEB_ALERT: ActiveAlert = {
+  code: "AEB",
+  severity: "critical",
+  text: "Emergency braking",
+  target: "lead",
+};
+
+const STOP_MPS = 0.1;
+const SLOWED_MPS = 2.0; // less speed lost than this: the car does not react, as with a clip
+const RESUME_MPS = 1.0; // faster than the slowest speed by this: the car drives again
+const MAX_HOLD_S = 20;
+
+// The stack's AEB is a braking label too: it ends when the brake command gets
+// weaker, seconds before the car stands. The page holds it until the stop.
+export class AebHold {
+  private v0: number | null = null; // speed at the first AEB, null without a hold
+  private vMin = 0;
+  private lastAebS = 0;
+
+  reset(): void {
+    this.v0 = null;
+  }
+
+  // tS is the page clock in seconds. Returns true while the AEB shows.
+  update(tS: number, stackAeb: boolean, egoMps: number): boolean {
+    if (stackAeb) {
+      if (this.v0 === null) this.v0 = this.vMin = egoMps;
+      this.lastAebS = tS;
+    }
+    if (this.v0 === null) return false;
+    this.vMin = Math.min(this.vMin, egoMps);
+    if (stackAeb) return true;
+    if (
+      egoMps <= STOP_MPS ||
+      this.v0 - this.vMin < SLOWED_MPS ||
+      egoMps >= this.vMin + RESUME_MPS ||
+      tS - this.lastAebS > MAX_HOLD_S
+    )
+      this.v0 = null;
+    return this.v0 !== null;
+  }
+}
+
+// The AEB first, so the pill shows it over the FCW. A hold adds it when the stack's is gone.
+export function withAebHold(alerts: ActiveAlert[], held: boolean): ActiveAlert[] {
+  const aeb = alerts.find((a) => a.code === "AEB") ?? (held ? AEB_ALERT : undefined);
+  return aeb ? [aeb, ...alerts.filter((a) => a.code !== "AEB")] : alerts;
 }
 
 export class Fcw {

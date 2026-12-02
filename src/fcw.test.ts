@@ -1,5 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { Fcw, FCW_ALERT, FCW_DEFAULT_TTC_S, leadDistance, nextWarn, withPageFcw } from "./fcw";
+import {
+  AEB_ALERT,
+  AebHold,
+  Fcw,
+  FCW_ALERT,
+  FCW_DEFAULT_TTC_S,
+  leadDistance,
+  nextWarn,
+  withAebHold,
+  withPageFcw,
+} from "./fcw";
 
 // One sample every 100 ms, like VisionPilot at 10 Hz.
 const feed = (f: Fcw, ds: (number | null)[], ego: number, t0 = 1000) =>
@@ -139,8 +149,70 @@ describe("withPageFcw", () => {
     text: "Brake: vehicle ahead",
     target: "lead",
   };
-  it("drops the stack FCW and adds the page FCW last", () => {
+  it("shows one FCW when the stack or the page warns", () => {
     expect(withPageFcw([vpFcw, aeb], true)).toEqual([aeb, FCW_ALERT]);
-    expect(withPageFcw([vpFcw], false)).toEqual([]);
+    expect(withPageFcw([vpFcw], false)).toEqual([FCW_ALERT]);
+    expect(withPageFcw([], true)).toEqual([FCW_ALERT]);
+    expect(withPageFcw([aeb], false)).toEqual([aeb]);
+  });
+});
+
+describe("AebHold", () => {
+  // One call every 100 ms. Returns the hold after each call.
+  const run = (h: AebHold, frames: [boolean, number][], t0 = 0) =>
+    frames.map(([aeb, v], i) => h.update(t0 + i * 0.1, aeb, v));
+
+  it("holds the AEB after the stack ends it, until the car stands", () => {
+    // The twin at 20 m/s: 0.5 s of AEB, then the car slows and creeps to the stop.
+    const braking = n(5, (i): [boolean, number] => [true, 14 - 0.5 * i]);
+    const creep = n(40, (i): [boolean, number] => [false, Math.max(0.2, 9 - 0.25 * i)]);
+    const held = run(new AebHold(), [...braking, ...creep, [false, 0.05], [false, 0]]);
+    expect(held.slice(0, -2).every(Boolean)).toBe(true);
+    expect(held.slice(-2)).toEqual([false, false]);
+  });
+  it("does not hold when the car does not slow, as with a clip", () => {
+    const h = new AebHold();
+    const held = run(h, [...n(10, (): [boolean, number] => [true, 29]), [false, 29], [false, 29]]);
+    expect(held).toEqual([...n(10, () => true), false, false]);
+  });
+  it("ends the hold when the car drives again", () => {
+    const h = new AebHold();
+    run(
+      h,
+      n(6, (i): [boolean, number] => [true, 14 - i]),
+    );
+    expect(h.update(1, false, 6)).toBe(true);
+    expect(h.update(1.1, false, 6.9)).toBe(true);
+    expect(h.update(1.2, false, 7.1)).toBe(false);
+  });
+  it("ends the hold after 20 s without an AEB from the stack", () => {
+    const h = new AebHold();
+    run(
+      h,
+      n(6, (i): [boolean, number] => [true, 14 - i]),
+    );
+    expect(h.update(20, false, 3)).toBe(true);
+    expect(h.update(20.7, false, 3)).toBe(false);
+  });
+  it("starts again after a reset", () => {
+    const h = new AebHold();
+    run(
+      h,
+      n(6, (i): [boolean, number] => [true, 14 - i]),
+    );
+    h.reset();
+    expect(h.update(1, false, 6)).toBe(false);
+  });
+});
+
+describe("withAebHold", () => {
+  const stackAeb = { ...AEB_ALERT, text: "Emergency braking" };
+  it("puts the AEB first, so the pill shows it over the FCW", () => {
+    expect(withAebHold([FCW_ALERT], true)).toEqual([AEB_ALERT, FCW_ALERT]);
+    expect(withAebHold([FCW_ALERT, stackAeb], true)).toEqual([stackAeb, FCW_ALERT]);
+    expect(withAebHold([FCW_ALERT, stackAeb], false)).toEqual([stackAeb, FCW_ALERT]);
+  });
+  it("adds nothing without a hold", () => {
+    expect(withAebHold([FCW_ALERT], false)).toEqual([FCW_ALERT]);
   });
 });

@@ -16,6 +16,16 @@ describe("ttcBarView", () => {
     });
     expect(ttcBarView(2.1, 6, false).warnFrac).toBe(1);
   });
+  it("shows the bar with the FCW even without a TTC", () => {
+    expect(ttcBarView(null, 3, false, true)).toEqual({
+      visible: true,
+      aeb: false,
+      markFrac: 0,
+      warnFrac: 0.75,
+      label: "",
+    });
+    expect(ttcBarView(5, 3, false, true).visible).toBe(true);
+  });
   it("shows a red bar during AEB even without a TTC", () => {
     expect(ttcBarView(null, 3, true)).toEqual({
       visible: true,

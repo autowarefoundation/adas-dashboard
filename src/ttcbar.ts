@@ -2,7 +2,7 @@ import { TTC_BAR_MAX_S } from "./fcw";
 
 // The time to collision bar under the alert pill (design section 6.3). It runs
 // from 0 to TTC_BAR_MAX_S: amber below the warning threshold, green above it,
-// red during AEB.
+// red during AEB. It shows with the FCW and the AEB also when there is no TTC.
 export type TtcBarView = {
   visible: boolean;
   aeb: boolean;
@@ -13,9 +13,14 @@ export type TtcBarView = {
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
-export function ttcBarView(ttcS: number | null, thresholdS: number, aeb: boolean): TtcBarView {
+export function ttcBarView(
+  ttcS: number | null,
+  thresholdS: number,
+  aeb: boolean,
+  fcw = false,
+): TtcBarView {
   return {
-    visible: aeb || (ttcS !== null && ttcS < TTC_BAR_MAX_S),
+    visible: aeb || fcw || (ttcS !== null && ttcS < TTC_BAR_MAX_S),
     aeb,
     markFrac: ttcS === null ? 0 : clamp01(ttcS / TTC_BAR_MAX_S),
     warnFrac: clamp01(thresholdS / TTC_BAR_MAX_S),
