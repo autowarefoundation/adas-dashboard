@@ -31,12 +31,57 @@ export function leadIn(pts: [number, number][]): [number, number][] {
   return out;
 }
 
+// A path in the ego frame follows the path of the stack with this time constant.
+// A model can switch between two paths from frame to frame where the lane is
+// not clear, in a merge for example (VisionPilot in the OpenLane clip lane_8:
+// 1.5 m at 10 Hz). The ribbon then shows a calm path between them, and a real
+// lane change arrives in about half a second. A pause this long starts anew.
+const SMOOTH_TAU_S = 0.4;
+const SMOOTH_RESET_S = 1.0;
+
+// y of a polyline at x. Outside its span: the y of its nearest end.
+function yAt(pts: [number, number][], x: number): number {
+  const n = pts.length;
+  if (x <= pts[0][0]) return pts[0][1];
+  if (x >= pts[n - 1][0]) return pts[n - 1][1];
+  const i = pts.findIndex((p) => p[0] >= x);
+  const [x0, y0] = pts[i - 1];
+  const [x1, y1] = pts[i];
+  return x1 === x0 ? y1 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+}
+
+// One step of the filter: the last drawn path moves the part k of the way to
+// the next path, in y at each x and in the x of its far end. Where only one of
+// the two paths has points, the other counts as going on at the offset of its
+// end, so the drawn path has no step there.
+export function follow(
+  last: [number, number][],
+  next: [number, number][],
+  k: number,
+): [number, number][] {
+  const lastEnd = last[last.length - 1][0];
+  const nextEnd = next[next.length - 1][0];
+  const end = lastEnd + k * (nextEnd - lastEnd);
+  // Past the end of a path, its y is the y of the other path plus the offset at that end.
+  const lastY = (x: number) =>
+    x <= lastEnd ? yAt(last, x) : yAt(next, x) + yAt(last, lastEnd) - yAt(next, lastEnd);
+  const nextY = (x: number) =>
+    x <= nextEnd ? yAt(next, x) : yAt(last, x) + yAt(next, nextEnd) - yAt(last, nextEnd);
+  const xs = next.map((p) => p[0]).concat(last.map((p) => p[0]).filter((x) => x > nextEnd));
+  const out = xs
+    .filter((x) => x < end)
+    .map((x): [number, number] => [x, lastY(x) + k * (nextY(x) - lastY(x))]);
+  out.push([end, lastY(end) + k * (nextY(end) - lastY(end))]);
+  return out;
+}
+
 export class TrajectoryRibbon {
   private scene: THREE.Scene;
   private mesh: THREE.Mesh | null = null;
   private geom: THREE.BufferGeometry | null = null;
   private mat: THREE.MeshBasicMaterial;
-  private rawPts: [number, number][] = [];
+  private rawPts: [number, number][] = []; // the points to draw: with the way in, filtered
+  private lastMsgS: number | null = null;
   private rawWidthM = DEFAULT_WIDTH_M;
   private frame: "ego" | "map" = "ego";
   private vertexCapacity = 0;
@@ -58,7 +103,13 @@ export class TrajectoryRibbon {
     this.edgeMat = new THREE.MeshBasicMaterial({ color: palette.alert, side: THREE.DoubleSide });
   }
 
-  setMsg(pts: [number, number][], widthM: number | undefined, frame: "ego" | "map"): void {
+  // tMs is the time of the message. Without it the path is not filtered.
+  setMsg(
+    pts: [number, number][],
+    widthM: number | undefined,
+    frame: "ego" | "map",
+    tMs?: number,
+  ): void {
     // Restore the opacity after a stackLost ghost.
     this.lost = false;
     this.mat.opacity = OPACITY;
@@ -67,7 +118,17 @@ export class TrajectoryRibbon {
       return;
     }
     this.emptyS = null;
-    this.rawPts = pts;
+    let draw = frame === "ego" && pts.length >= 2 ? leadIn(pts).concat(pts) : pts;
+    const tS = tMs === undefined ? null : tMs / 1000;
+    const dt = tS !== null && this.lastMsgS !== null ? tS - this.lastMsgS : null;
+    const last = this.rawPts;
+    if (frame === "ego" && this.frame === "ego" && last.length >= 2 && draw.length >= 2) {
+      if (dt !== null && dt > 0 && dt <= SMOOTH_RESET_S) {
+        draw = follow(last, draw, 1 - Math.exp(-dt / SMOOTH_TAU_S));
+      }
+    }
+    this.lastMsgS = tS;
+    this.rawPts = draw;
     this.rawWidthM = widthM ?? DEFAULT_WIDTH_M;
     this.frame = frame;
   }
@@ -118,9 +179,7 @@ export class TrajectoryRibbon {
     }
 
     // Convert raw points to scene space.
-    const sp = (this.frame === "ego" ? leadIn(pts).concat(pts) : pts).map(([lx, ly]) =>
-      toScene(this.frame, lx, ly, egoSceneX, egoSceneZ, egoYaw),
-    );
+    const sp = pts.map(([lx, ly]) => toScene(this.frame, lx, ly, egoSceneX, egoSceneZ, egoYaw));
 
     const n = sp.length;
     const hw = this.rawWidthM / 2;
@@ -239,5 +298,6 @@ export class TrajectoryRibbon {
     this.vertexCapacity = 0;
     this.rawPts = [];
     this.emptyS = null;
+    this.lastMsgS = null;
   }
 }
