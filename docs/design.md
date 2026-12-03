@@ -36,7 +36,7 @@ These decisions were taken in the design session on 2026-09-21 with mockups. The
 6. Layers: map lanes in grey to the horizon. Perceived lane lines in cyan, only where the stack reports them. The planned trajectory as a green ribbon. Objects as meshes. The ego vehicle as a white mesh.
 7. Other vehicles come from the stack only. Ground truth positions from the simulator are not drawn.
 8. All on-screen text is English.
-9. The status panel shows: speed and speed limit, steering and pedal, and one line with the stack name, latency and device. The lead vehicle distance and time gap show on the label above the lead vehicle only.
+9. The status panel shows: speed and speed limit, steering and pedal, and one line with the stack name and device. The lead vehicle distance and time gap show on the label above the lead vehicle only.
 
 ## 4. Architecture
 
@@ -252,7 +252,7 @@ The schema is versioned. JSON Schema files live in `schema/v1/`. The page reject
 }
 ```
 
-`status` (any role, 1 Hz or on change). `mode` is `active`, `standby` or `lost`. `stages` is optional per-stage latency for the status line.
+`status` (any role, 1 Hz or on change). `mode` is `active`, `standby` or `lost`. The page does not show `latency_ms` and `stages`. A console around the page can show them.
 
 ```json
 {
@@ -365,7 +365,7 @@ If the `vehicle` endpoint closes, the ego vehicle stops at its last pose. A smal
 
 ### 6.4 Status panel
 
-Bottom left, in this order. Speed as a large number with the unit. The speed limit in a small rounded box. A steering wheel icon that rotates with `steer_rad` times 15, a typical steering ratio, so that it turns like a real steering wheel. A horizontal pedal bar: green right of center for acceleration, red left of center for braking, amber during Takeover. One small line `<name> · <latency_ms> ms · <device>`. `units` in the configuration selects `mph` or `km/h`.
+Bottom left, in this order. Speed as a large number with the unit. The speed limit in a small rounded box. A steering wheel icon that rotates with `steer_rad` times 15, a typical steering ratio, so that it turns like a real steering wheel. A horizontal pedal bar: green right of center for acceleration, red left of center for braking, amber during Takeover. One small line `<name> · <device>`. `units` in the configuration selects `mph` or `km/h`.
 
 ### 6.5 Style
 

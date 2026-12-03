@@ -49,7 +49,6 @@ type StatusMsg = {
   name?: string;
   device?: string;
   mode?: string;
-  latency_ms?: number;
   speed_limit_mps?: number;
 };
 
@@ -66,12 +65,10 @@ function statusText(state: PageState): string {
   );
 }
 
-// "<name> · <latency_ms> ms · <device>" (design section 6.4).
+// "<name> · <device>" (design section 6.4).
 function statusLineOf(s: StatusMsg | undefined, extra: string | null = null): string {
   if (!s) return "";
-  return [s.name, s.latency_ms != null ? `${s.latency_ms} ms` : null, s.device, extra]
-    .filter(Boolean)
-    .join(" · ");
+  return [s.name, s.device, extra].filter(Boolean).join(" · ");
 }
 
 // Signed acceleration with a typographic minus, e.g. "−3.0 m/s²".

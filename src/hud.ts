@@ -4,7 +4,7 @@ export type HudData = {
   limitDisplay: number | null; // in display units; null = field absent, hide the box
   steeringRad: number; // CCW-positive (ego frame); positive = left turn
   accelMps2: number; // signed m/s²; positive = accelerating, negative = braking
-  statusLine: string; // "<name> · <latency_ms> ms · <device>"
+  statusLine: string; // "<name> · <device>"
   takeover: boolean; // Takeover or Stopped: amber pedal bar and status line (design §6.4)
   speedFalling: boolean; // Takeover: down arrow next to the speed (design §6.3)
   stateLine: string | null; // supervisor line, e.g. "Safety Island braking"; null hides it
