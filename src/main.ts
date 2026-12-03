@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { fetchConfig } from "./config";
+import { fetchConfig, type Config } from "./config";
 import { badUrls, connectEndpoint, connectionStatus, rejected } from "./ws";
 import { isWellFormed } from "./messages";
 import {
@@ -65,10 +65,15 @@ function statusText(state: PageState): string {
   );
 }
 
-// "<name> · <device>" (design section 6.4).
-function statusLineOf(s: StatusMsg | undefined, extra: string | null = null): string {
+// "<name> · <device>" (design section 6.4). device replaces the device of the
+// message, and "" hides it (section 7).
+function statusLineOf(
+  s: StatusMsg | undefined,
+  device: string | undefined,
+  extra: string | null = null,
+): string {
   if (!s) return "";
-  return [s.name, s.device, extra].filter(Boolean).join(" · ");
+  return [s.name, device ?? s.device, extra].filter(Boolean).join(" · ");
 }
 
 // Signed acceleration with a typographic minus, e.g. "−3.0 m/s²".
@@ -185,6 +190,7 @@ let lastTrajTms: number | undefined;
 let lastTime: number | null = null;
 let units: "mph" | "km/h" = "km/h";
 let ldw = true;
+let deviceText: NonNullable<Config["device"]> = {};
 let wasGhost = false;
 let lastStatusText = "";
 
@@ -387,8 +393,12 @@ function animate() {
     steeringRad: steerRad,
     accelMps2: takeoverLook ? controlAccel : accelMps2,
     statusLine: takeoverLook
-      ? statusLineOf(supervisorStatus, state === "stopped" ? "holding" : fmtAccel(controlAccel))
-      : statusLineOf(stackStatus),
+      ? statusLineOf(
+          supervisorStatus,
+          deviceText.supervisor,
+          state === "stopped" ? "holding" : fmtAccel(controlAccel),
+        )
+      : statusLineOf(stackStatus, deviceText.stack),
     takeover: takeoverLook,
     speedFalling: state === "takeover",
     stateLine,
@@ -437,6 +447,7 @@ fetchConfig()
     pip.start(c.camera_url);
     fcw.thresholdS = c.fcw_ttc_s ?? FCW_DEFAULT_TTC_S;
     ldw = c.ldw ?? true;
+    deviceText = c.device ?? {};
 
     cameraController = createCameraController(camera, c.camera);
 
