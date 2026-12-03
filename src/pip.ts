@@ -1,8 +1,9 @@
 // Camera picture-in-picture (design section 6.1): an <iframe> of the raw camera
 // stream at the top right. Key c or the close button minimizes it to a small
 // camera button, and a click on that button restores it. The page draws nothing
-// on top of the camera image, except the close button and "camera lost" (design
-// section 6.3).
+// on top of the camera image, except the close button and "camera lost". It
+// says "camera lost" only while the camera server does not answer. The camera
+// does not come from the stack, so its picture goes on when the stack is lost.
 
 const PROBE_TIMEOUT_MS = 3000;
 const PROBE_RETRY_MS = 5000;
@@ -15,7 +16,6 @@ export class CameraPip {
   private closeEl = document.getElementById("pip-close") as HTMLElement;
   private url = "";
   private reachable = false;
-  private stackLost = false;
   private minimized = false;
 
   constructor() {
@@ -31,20 +31,6 @@ export class CameraPip {
 
   toggleMinimized(): void {
     this.minimized = !this.minimized;
-    this.render();
-  }
-
-  // Stack lost: keep the last frame and say "camera lost" (design section 6.3).
-  setStackLost(lost: boolean): void {
-    if (lost === this.stackLost) return;
-    this.stackLost = lost;
-    // The camera stream restarts with the stack and its server may listen a
-    // little later, so go back through the probe instead of loading at once.
-    // A probe that is still retrying already covers it.
-    if (!lost && this.reachable) {
-      this.reachable = false;
-      this.probe();
-    }
     this.render();
   }
 
@@ -70,9 +56,8 @@ export class CameraPip {
   private render(): void {
     this.box.hidden = this.minimized;
     this.minEl.hidden = !this.minimized;
-    const lost = this.stackLost || !this.reachable;
-    this.lostEl.hidden = !lost;
+    this.lostEl.hidden = this.reachable;
     this.frame.hidden = !this.reachable;
-    this.box.classList.toggle("lost", lost);
+    this.box.classList.toggle("lost", !this.reachable);
   }
 }
