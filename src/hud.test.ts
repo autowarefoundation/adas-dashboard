@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { leadLabelText } from "./hud";
 
 describe("leadLabelText", () => {
-  it("shows the distance and the time gap like the status panel", () => {
+  it("shows the distance and the time gap", () => {
     expect(leadLabelText(32.4, 2.6875)).toBe("32 m · 2.7 s");
   });
 
