@@ -7,6 +7,9 @@ const TRAJ_Y = 0.03; // just above road surface
 // See-through ribbon and its Stack lost ghost (design §6.5, mockups 01 and 03).
 const OPACITY = 0.4;
 const GHOST_OPACITY = 0.08;
+// A message without points keeps the last ribbon this long, like the alert
+// hold: a stack sends no points for a frame whose path fit is not good.
+const HOLD_S = 0.5;
 
 export class TrajectoryRibbon {
   private scene: THREE.Scene;
@@ -18,6 +21,7 @@ export class TrajectoryRibbon {
   private frame: "ego" | "map" = "ego";
   private vertexCapacity = 0;
   private lost = false;
+  private emptyS: number | null = null; // time without points, null while the stack sends some
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -31,12 +35,17 @@ export class TrajectoryRibbon {
   }
 
   setMsg(pts: [number, number][], widthM: number | undefined, frame: "ego" | "map"): void {
-    this.rawPts = pts;
-    this.rawWidthM = widthM ?? DEFAULT_WIDTH_M;
-    this.frame = frame;
     // Restore the opacity after a stackLost ghost.
     this.lost = false;
     this.mat.opacity = OPACITY;
+    if (pts.length < 2 && this.rawPts.length >= 2) {
+      this.emptyS ??= 0; // tick() lets go of the ribbon after HOLD_S
+      return;
+    }
+    this.emptyS = null;
+    this.rawPts = pts;
+    this.rawWidthM = widthM ?? DEFAULT_WIDTH_M;
+    this.frame = frame;
   }
 
   // An ego-frame ribbon moves with ego. A map-frame ribbon and a lost stack's ghost stay put.
@@ -54,6 +63,11 @@ export class TrajectoryRibbon {
   }
 
   tick(dt: number): void {
+    if (this.emptyS !== null && (this.emptyS += dt) >= HOLD_S) {
+      this.emptyS = null;
+      this.rawPts = [];
+      if (this.mesh) this.mesh.visible = false;
+    }
     if (this.lost && this.mat.opacity > GHOST_OPACITY) {
       const step = ((OPACITY - GHOST_OPACITY) * dt) / STACK_LOST_FADE_S;
       this.mat.opacity = Math.max(GHOST_OPACITY, this.mat.opacity - step);
@@ -156,5 +170,6 @@ export class TrajectoryRibbon {
     }
     this.vertexCapacity = 0;
     this.rawPts = [];
+    this.emptyS = null;
   }
 }
