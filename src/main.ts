@@ -448,7 +448,6 @@ function animate() {
   hud.update(hudData);
 
   // --- camera PiP, credit and the bottom-left line ---
-  pip.setStackLost(ghost);
   // Design section 9: the credit shows in the Connecting state and in the light theme footer.
   credit.hidden = !(state === "connecting" || theme === "light");
   const text = statusText(state);
