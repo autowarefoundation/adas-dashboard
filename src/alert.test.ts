@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { AlertPill, collectAlerts, type ActiveAlert } from "./alert";
+import { AlertPill, collectAlerts, SceneCut, type ActiveAlert } from "./alert";
 import { withPageFcw } from "./fcw";
 
 // ---------------------------------------------------------------------------
@@ -349,5 +349,38 @@ describe("AlertPill.setBanner", () => {
     expect(el.hidden).toBe(false); // the banner is still up
     pill.setBanner(null);
     expect(el.hidden).toBe(true);
+  });
+});
+
+describe("SceneCut", () => {
+  // One ego message every 100 ms, six page frames each. Returns the mute after each message.
+  const run = (c: SceneCut, speeds: number[], t0 = 0) =>
+    speeds.map((v, i) => {
+      let muted = false;
+      for (let k = 0; k < 6; k++) muted = c.update(t0 + i * 100, v, 1 / 60);
+      return muted;
+    });
+
+  it("mutes from the cut to a standstill until 1 s after the cut back to speed", () => {
+    // A clip change: black frames at speed 0, then the next clip.
+    const c = new SceneCut();
+    const speeds = [28.5, 28.5, 0, 0, 0, 0, ...Array(14).fill(29.5)];
+    const muted = run(c, speeds);
+    expect(muted.slice(0, 2)).toEqual([false, false]);
+    expect(muted.slice(2, 15).every(Boolean)).toBe(true); // black frames, then 0.9 s of the clip
+    expect(muted.slice(17).some(Boolean)).toBe(false);
+  });
+
+  it("does not mute a car that brakes to a stop and starts again", () => {
+    const c = new SceneCut();
+    const brake = Array.from({ length: 40 }, (_, i) => Math.max(0, 20 - 0.8 * i)); // -8 m/s²
+    const start = Array.from({ length: 40 }, (_, i) => 0.3 * i);
+    expect(run(c, [...brake, 0, 0, 0, ...start]).some(Boolean)).toBe(false);
+  });
+
+  it("does not take a gap in the ego messages for a cut", () => {
+    const c = new SceneCut();
+    expect(c.update(0, 0, 0)).toBe(false);
+    expect(c.update(2000, 20, 0)).toBe(false); // the endpoint was away for 2 s
   });
 });

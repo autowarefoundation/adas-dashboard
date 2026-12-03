@@ -20,7 +20,7 @@ import { mapToScene, yawToSceneRotation } from "./frames";
 import { ObjectManager, type RawObject } from "./objects";
 import { replaceEgoMesh } from "./ego";
 import { Hud, leadLabelText, type HudData } from "./hud";
-import { ALERT_DEFAULT_HOLD_S, AlertPill, collectAlerts, type Banner } from "./alert";
+import { ALERT_DEFAULT_HOLD_S, AlertPill, collectAlerts, SceneCut, type Banner } from "./alert";
 import { AebHold, confirmAeb, Fcw, FCW_DEFAULT_TTC_S, withAebHold, withPageFcw } from "./fcw";
 import { TtcBar, ttcBarView } from "./ttcbar";
 import { LaneManager, type RawLane } from "./lanes";
@@ -34,6 +34,7 @@ import { dashes, strip } from "./strip";
 
 type PoseMap = { x: number; y: number; yaw: number };
 type EgoMsg = {
+  t_ms?: number;
   pose_map?: PoseMap;
   speed_mps: number;
   steer_rad?: number;
@@ -92,6 +93,7 @@ const hud = new Hud();
 const alertPill = new AlertPill();
 const fcw = new Fcw();
 const aebHold = new AebHold();
+const sceneCut = new SceneCut();
 const ttcBar = new TtcBar();
 const machine = new StateMachine();
 const pip = new CameraPip();
@@ -207,12 +209,21 @@ function animate() {
   // --- alerts: union across all stack/supervisor endpoints, with one FCW for the
   //     page's own warning and the stack's, and the AEB held until the stop
   //     (design section 6.3) ---
-  const stackAlerts = confirmAeb(
-    collectAlerts([...allByRole("stack", "alerts"), ...allByRole("supervisor", "alerts")], ldw),
-    fcw.state.ttcS,
-    aebHold.active,
-  );
   const egoNow = latestByRole("vehicle", "ego") as EgoMsg | undefined;
+  // A cut of the source, for example a clip change: no alerts, and their state starts anew.
+  const muted = sceneCut.update(egoNow?.t_ms, egoNow?.speed_mps ?? 0, dt);
+  if (muted) {
+    fcw.reset();
+    aebHold.reset();
+    alertPill.reset();
+  }
+  const stackAlerts = muted
+    ? []
+    : confirmAeb(
+        collectAlerts([...allByRole("stack", "alerts"), ...allByRole("supervisor", "alerts")], ldw),
+        fcw.state.ttcS,
+        aebHold.active,
+      );
   const aebHeld = aebHold.update(
     now,
     stackAlerts.some((a) => a.code === "AEB"),
