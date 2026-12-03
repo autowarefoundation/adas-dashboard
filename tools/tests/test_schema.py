@@ -48,6 +48,16 @@ def test_bad_enum_fails():
         schema.validate(msg)
 
 
+# A camera stack sees vehicles but cannot tell their kind. It leaves the class out.
+def test_object_without_class_validates():
+    msg = json.loads((schema.SCHEMA_DIR / "examples/objects.json").read_text())
+    del msg["objects"][0]["class"]
+    schema.validate(msg)
+    msg["objects"][0]["class"] = ""
+    with pytest.raises(jsonschema.ValidationError):
+        schema.validate(msg)
+
+
 def test_validate_line_returns_the_message():
     line = (schema.SCHEMA_DIR / "examples/hello.json").read_text().strip()
     assert schema.validate_line(line)["type"] == "hello"

@@ -10,7 +10,7 @@ The Autoware Foundation and MulticoreWare develop the dashboard together. Multic
 
 ## What the page shows
 
-- The objects that the stack perceives, as 3D models: every vehicle as a sedan, and pedestrians, cyclists and bicycles.
+- The objects that the stack perceives, as 3D models of cars, trucks, buses, trailers, pedestrians, cyclists and bicycles.
 - The planned trajectory as a green ribbon, the lane lines that the stack perceives, and the lane lines of the map.
 - The ego vehicle with its speed, the speed limit, the gap to the lead vehicle, the steering and the pedal.
 - Alerts at their cause: a red ring on the lead vehicle, a red trajectory or a red lane line, with a short text at the top.

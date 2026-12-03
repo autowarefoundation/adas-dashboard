@@ -13,7 +13,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "class", "x", "y", "yaw", "length", "width", "height"],
+        "required": ["id", "x", "y", "yaw", "length", "width", "height"],
         "properties": {
           "id": { "type": "integer", "minimum": 0 },
           "class": { "type": "string", "minLength": 1 },

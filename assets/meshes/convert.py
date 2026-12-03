@@ -18,8 +18,7 @@ SRC = (
     "https://raw.githubusercontent.com/autowarefoundation/autoware_rviz_plugins/"
     f"{COMMIT}/autoware_perception_rviz_plugin/meshes"
 )
-# Every vehicle is drawn as the car (design section 9).
-NAMES = ["car", "pedestrian", "cyclist", "bicycle"]
+NAMES = ["car", "suv", "truck", "bus", "trailer", "pedestrian", "cyclist", "bicycle"]
 OUT = pathlib.Path(__file__).parent
 
 
