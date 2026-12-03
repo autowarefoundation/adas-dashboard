@@ -187,3 +187,35 @@ export class AlertPill {
     this.el.style.opacity = String(0.3 + 0.7 * t);
   }
 }
+
+const CUT_STILL_MPS = 0.1;
+const CUT_MPS = 5;
+const CUT_GAP_MS = 500; // two ego messages farther apart say nothing about a step
+export const CUT_MUTE_S = 1.0;
+
+// A cut of the source (design section 6.3): the ego speed steps between a
+// standstill and more than 5 m/s from one ego message to the next. A car cannot
+// do that. A clip player does at each clip change: it sends black frames at
+// speed 0 between two clips. The alerts are muted from the cut to a standstill
+// until CUT_MUTE_S after the cut back to speed, because the stack needs some
+// frames of the new scene.
+export class SceneCut {
+  private prev: { t: number; v: number } | null = null;
+  private still = false; // after a cut to a standstill
+  private quietS = 0;
+
+  // One page frame with the latest ego message. tMs is the vehicle clock.
+  // Returns true while the alerts are muted.
+  update(tMs: number | undefined, speedMps: number, dt: number): boolean {
+    this.quietS = Math.max(0, this.quietS - dt);
+    const p = this.prev;
+    if (tMs === undefined || tMs === p?.t) return this.still || this.quietS > 0;
+    this.prev = { t: tMs, v: speedMps };
+    const step = p !== null && tMs > p.t && tMs - p.t <= CUT_GAP_MS;
+    const down = step && p.v >= CUT_MPS && speedMps <= CUT_STILL_MPS;
+    const up = step && p.v <= CUT_STILL_MPS && speedMps >= CUT_MPS;
+    if (down || up) this.quietS = CUT_MUTE_S;
+    this.still = down || (this.still && speedMps <= CUT_STILL_MPS);
+    return this.still || this.quietS > 0;
+  }
+}
