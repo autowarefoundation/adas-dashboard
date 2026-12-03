@@ -9,6 +9,7 @@ export type Config = {
   fcw_ttc_s?: number; // the page warns below this time to collision
   alert_hold_s?: number; // the pill keeps an alert this long after its last frame
   ldw?: boolean; // false hides the stack's lane departure warnings
+  device?: { stack?: string; supervisor?: string }; // the device text of the status line; "" hides it
 };
 
 const SCALAR_KEYS = ["camera_url", "units", "theme"] as const;
@@ -41,6 +42,8 @@ export function loadConfig(query: URLSearchParams, fileConfig: Config): Config {
       c[k] = n;
     } else if (k === "ldw") {
       if (v === "0" || v === "1") c.ldw = v === "1";
+    } else if (k === "device.stack" || k === "device.supervisor") {
+      c.device = { ...c.device, [k.slice(7)]: v };
     } else if (preset) {
       const n = Number(v);
       if (v.trim() === "" || !Number.isFinite(n)) continue;

@@ -81,4 +81,10 @@ describe("loadConfig", () => {
     const c = loadConfig(new URLSearchParams("foo=bar"), file);
     expect(c).toEqual(file);
   });
+
+  it("sets the device text of the status line by role, also to nothing", () => {
+    const c = loadConfig(new URLSearchParams("device.stack=HPC&device.supervisor="), file);
+    expect(c.device).toEqual({ stack: "HPC", supervisor: "" });
+    expect(loadConfig(new URLSearchParams(""), file).device).toBeUndefined();
+  });
 });
