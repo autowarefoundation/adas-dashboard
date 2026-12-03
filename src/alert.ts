@@ -41,7 +41,7 @@ export function collectAlerts(msgs: Record<string, unknown>[], ldw = true): Acti
 
 // A state message that replaces the alert text (design section 6.3): "lost" for
 // Stack lost, "takeover" for Takeover and Stopped.
-export type Banner = { text: string; code?: string; kind: "lost" | "takeover"; opacity?: number };
+export type Banner = { text: string; kind: "lost" | "takeover"; opacity?: number };
 
 export const ALERT_DEFAULT_HOLD_S = 1.5;
 
@@ -113,7 +113,7 @@ export class AlertPill {
     this.banner = banner;
     if (banner) {
       this.textEl.textContent = banner.text;
-      this.codeEl.textContent = banner.code ?? "";
+      this.codeEl.textContent = "";
       this.el.dataset.severity = banner.kind;
       this.el.hidden = false;
       this.el.style.opacity = String(banner.opacity ?? 1);

@@ -513,7 +513,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000040500.0, "speed_mps": 12.0, "steer_rad": -0.012, "accel_mps2": -3.0, "pose_map": {"x": 487.2, "y": -4.77, "yaw": -0.0303}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000040500.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000040500.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000040500.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000040500.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000040600.0, "speed_mps": 11.7, "steer_rad": -0.012, "accel_mps2": -3.0, "pose_map": {"x": 488.37, "y": -4.8, "yaw": -0.03}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000040600.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000040700.0, "speed_mps": 11.4, "steer_rad": -0.012, "accel_mps2": -3.0, "pose_map": {"x": 489.51, "y": -4.84, "yaw": -0.0296}}
@@ -526,7 +526,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000041000.0, "speed_mps": 10.5, "steer_rad": -0.011, "accel_mps2": -3.0, "pose_map": {"x": 492.75, "y": -4.93, "yaw": -0.0285}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000041000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000041000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000041000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000041000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000041100.0, "speed_mps": 10.2, "steer_rad": -0.011, "accel_mps2": -3.0, "pose_map": {"x": 493.77, "y": -4.96, "yaw": -0.0281}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000041100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000041200.0, "speed_mps": 9.9, "steer_rad": -0.011, "accel_mps2": -3.0, "pose_map": {"x": 494.76, "y": -4.99, "yaw": -0.0278}}
@@ -548,7 +548,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000042000.0, "speed_mps": 7.5, "steer_rad": -0.01, "accel_mps2": -3.0, "pose_map": {"x": 501.6, "y": -5.17, "yaw": -0.0254}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000042000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000042000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000042000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000042000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000042100.0, "speed_mps": 7.2, "steer_rad": -0.01, "accel_mps2": -3.0, "pose_map": {"x": 502.32, "y": -5.19, "yaw": -0.0251}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000042100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000042200.0, "speed_mps": 6.9, "steer_rad": -0.01, "accel_mps2": -3.0, "pose_map": {"x": 503.01, "y": -5.21, "yaw": -0.0249}}
@@ -570,7 +570,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000043000.0, "speed_mps": 4.5, "steer_rad": -0.009, "accel_mps2": -3.0, "pose_map": {"x": 507.45, "y": -5.31, "yaw": -0.0232}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000043000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000043000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000043000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000043000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000043100.0, "speed_mps": 4.2, "steer_rad": -0.009, "accel_mps2": -3.0, "pose_map": {"x": 507.87, "y": -5.32, "yaw": -0.0231}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000043100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000043200.0, "speed_mps": 3.9, "steer_rad": -0.009, "accel_mps2": -3.0, "pose_map": {"x": 508.26, "y": -5.33, "yaw": -0.0229}}
@@ -592,7 +592,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000044000.0, "speed_mps": 1.5, "steer_rad": -0.009, "accel_mps2": -3.0, "pose_map": {"x": 510.3, "y": -5.38, "yaw": -0.0222}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000044000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000044000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000044000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000044000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000044100.0, "speed_mps": 1.2, "steer_rad": -0.009, "accel_mps2": -3.0, "pose_map": {"x": 510.42, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000044100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": -3.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000044200.0, "speed_mps": 0.9, "steer_rad": -0.009, "accel_mps2": -3.0, "pose_map": {"x": 510.51, "y": -5.38, "yaw": -0.0221}}
@@ -614,7 +614,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000045000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000045000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000045000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000045000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000045000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000045100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000045100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000045200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -636,7 +636,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000046000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000046000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000046000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000046000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000046000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000046100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000046100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000046200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -658,7 +658,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000047000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000047000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000047000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000047000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000047000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000047100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000047100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000047200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -680,7 +680,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000048000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000048000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000048000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000048000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000048000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000048100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000048100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000048200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -702,7 +702,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000049000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000049000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000049000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000049000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000049000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000049100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000049100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000049200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -724,7 +724,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000050000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000050000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000050000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000050000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000050000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000050100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000050100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000050200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -746,7 +746,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000051000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000051000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000051000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000051000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000051000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000051100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000051100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000051200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -768,7 +768,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000052000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000052000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000052000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000052000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000052000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000052100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000052100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000052200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -790,7 +790,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000053000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000053000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000053000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000053000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000053000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000053100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000053100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000053200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -812,7 +812,7 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000054000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000054000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000054000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000054000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000054000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}
 {"source": "bench", "type": "ego", "t_ms": 1790000054100.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000054100.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "bench", "type": "ego", "t_ms": 1790000054200.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
@@ -834,4 +834,4 @@
 {"source": "bench", "type": "ego", "t_ms": 1790000055000.0, "speed_mps": 0.0, "steer_rad": -0.009, "accel_mps2": 0.0, "pose_map": {"x": 510.6, "y": -5.38, "yaw": -0.0221}}
 {"source": "safety_island", "type": "control", "t_ms": 1790000055000.0, "authority": "supervisor", "steer_rad": 0.0, "accel_mps2": 0.0}
 {"source": "safety_island", "type": "status", "t_ms": 1790000055000.0, "name": "Safety Island", "device": "Cortex-R52", "mode": "active"}
-{"source": "safety_island", "type": "alerts", "t_ms": 1790000055000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Safety Island stopping"}]}
+{"source": "safety_island", "type": "alerts", "t_ms": 1790000055000.0, "alerts": [{"code": "SI_STOP", "severity": "critical", "text": "VisionPilot lost. Emergency Stop by Safety Island"}]}

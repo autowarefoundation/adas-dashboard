@@ -34,8 +34,8 @@
   <rect x="44" y="226" width="28" height="6" rx="3" fill="#fb923c"/>
   <text x="18" y="254" fill="#fdba74" font-size="7">Safety Island · Cortex-R52 · −3.0 m/s²</text>
   <!-- pill -->
-  <rect x="120" y="12" width="236" height="24" rx="12" fill="#c2410c"/>
-  <text x="132" y="28" fill="#fff" font-size="10" font-weight="700">⚠ VisionPilot lost · Safety Island stopping</text>
+  <rect x="140" y="12" width="200" height="38" rx="14" fill="#c2410c"/>
+  <text x="240" y="27" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">⚠ VisionPilot lost · Emergency Stop<tspan x="240" dy="13">by Safety Island</tspan></text>
   <!-- amber frame -->
   <rect x="3" y="3" width="474" height="264" fill="none" stroke="#fb923c" stroke-width="6"/>
 </svg>
