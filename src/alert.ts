@@ -43,21 +43,27 @@ export function collectAlerts(msgs: Record<string, unknown>[], ldw = true): Acti
 // Stack lost, "takeover" for Takeover and Stopped.
 export type Banner = { text: string; code?: string; kind: "lost" | "takeover"; opacity?: number };
 
-type PillState = "idle" | "active" | "holding";
+export const ALERT_DEFAULT_HOLD_S = 1.5;
 
-const HOLD_S = 0.5;
+// The AEB over the other critical alerts over the warn alerts.
+const rank = (a: ActiveAlert): number =>
+  a.code === "AEB" ? 2 : a.severity === "critical" ? 1 : 0;
 
+// The pill shows one alert. That alert stays for holdS after its last frame, and
+// only a higher alert replaces it before that (design section 6.3). A stack that
+// switches between alerts from frame to frame gives a calm pill, and every alert
+// shows from its first frame.
 export class AlertPill {
   private el: HTMLElement;
   private textEl: HTMLElement;
   private codeEl: HTMLElement;
-  private pillState: PillState = "idle";
-  private severity: AlertSeverity = "warn";
+  private live: ActiveAlert[] = []; // the list of the last setAlerts
+  private top: ActiveAlert | null = null; // the alert that the pill shows
+  private topLive = false;
   private holdTimer = 0;
   private pulseTime = 0;
-  private heldAlerts: ActiveAlert[] = [];
-  private top: ActiveAlert | null = null;
   private banner: Banner | null = null;
+  holdS = ALERT_DEFAULT_HOLD_S;
 
   constructor(
     el: HTMLElement = document.getElementById("alert-pill") as HTMLElement,
@@ -69,26 +75,28 @@ export class AlertPill {
     this.codeEl = codeEl;
   }
 
-  // Show the highest-severity alert from the active list.
-  // Call with an empty array to clear.
+  // Call each frame with the active list, or with an empty array.
   setAlerts(alerts: ActiveAlert[]): void {
-    const visible = alerts.filter((a) => a.severity === "critical" || a.severity === "warn");
-    if (visible.length === 0) {
-      this.startHold();
-      return;
-    }
+    this.live = alerts.filter((a) => a.severity === "critical" || a.severity === "warn");
+    const best = this.best();
+    const higher = best && (!this.top || rank(best) > rank(this.top));
+    const next = higher ? best : this.live.find((a) => a.code === this.top?.code);
+    this.topLive = next !== undefined;
+    if (next) this.setTop(next);
+  }
 
-    // Pick the highest severity to display.
-    const top = visible.find((a) => a.severity === "critical") ?? visible[0];
+  // The highest alert of the list. Of two with the same rank, the first.
+  private best(): ActiveAlert | undefined {
+    return this.live.reduce<ActiveAlert | undefined>(
+      (b, a) => (b && rank(b) >= rank(a) ? b : a),
+      undefined,
+    );
+  }
 
-    if (this.pillState !== "active" || this.severity !== top.severity) {
-      this.pulseTime = 0;
-    }
-    this.pillState = "active";
+  private setTop(a: ActiveAlert): void {
+    if (this.top?.severity !== a.severity) this.pulseTime = 0;
+    this.top = a;
     this.holdTimer = 0;
-    this.severity = top.severity;
-    this.heldAlerts = visible;
-    this.top = top;
     if (!this.banner) this.showTop();
   }
 
@@ -105,23 +113,21 @@ export class AlertPill {
       this.el.hidden = false;
       this.el.style.opacity = String(banner.opacity ?? 1);
     } else if (had) {
-      if (this.pillState === "idle") this.hide();
-      else this.showTop();
+      if (this.top) this.showTop();
+      else this.hide();
     }
   }
 
-  // Currently held alert list (non-empty while active or holding, empty when idle).
-  // Use this in main.ts for target dispatching so targets also hold for 500 ms.
+  // The list of the last setAlerts, and the shown alert while it holds. Empty when idle.
+  // main.ts takes the alert targets from it, so a target holds with its alert.
   get held(): ActiveAlert[] {
-    return this.heldAlerts;
+    return this.top && !this.topLive ? [...this.live, this.top] : this.live;
   }
 
   // Reset to idle immediately (call on stack reconnect and on key r).
   reset(): void {
-    this.pillState = "idle";
-    this.heldAlerts = [];
+    this.live = [];
     this.top = null;
-    this.holdTimer = 0;
     if (!this.banner) this.hide();
   }
 
@@ -139,36 +145,30 @@ export class AlertPill {
     this.el.style.opacity = "1";
   }
 
-  private startHold(): void {
-    if (this.pillState === "active") {
-      this.pillState = "holding";
-      this.holdTimer = 0;
-      if (!this.banner) this.el.style.opacity = "1";
-    }
-  }
-
   tick(dt: number): void {
     // Stack lost pulses like a critical alert; the other banners are steady.
     if (this.banner?.kind === "lost") this.pulse(dt);
 
-    if (this.pillState === "idle") return;
+    if (!this.top) return;
 
-    if (this.pillState === "holding") {
+    if (!this.topLive) {
       this.holdTimer += dt;
-      if (this.holdTimer >= HOLD_S) {
-        this.pillState = "idle";
-        this.heldAlerts = [];
+      if (this.holdTimer >= this.holdS) {
+        // The hold ended: the highest alert of the list, or idle.
         this.top = null;
-        if (!this.banner) this.hide();
+        this.setAlerts(this.live);
+        if (!this.top) {
+          if (!this.banner) this.hide();
+          return;
+        }
       }
-      return;
     }
 
     // A banner hides the alert, so its pulse does not apply.
     if (this.banner) return;
 
     // AEB is the car acting, not a request to the driver, so it does not pulse.
-    if (this.severity === "critical" && this.top?.code !== "AEB") {
+    if (this.top.severity === "critical" && this.top.code !== "AEB") {
       this.pulse(dt);
     } else {
       this.el.style.opacity = "1";

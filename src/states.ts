@@ -9,7 +9,7 @@ export type StateInputs = {
   stackSeen: boolean; // a stack endpoint has said hello at least once
   stackAlive: boolean;
   authority: string; // newest control.authority, "stack" when no control has arrived
-  alertActive: boolean; // a warn or critical alert is shown (including the 500 ms hold)
+  alertActive: boolean; // a warn or critical alert is shown (including its hold)
   speedMps: number | null; // null when no vehicle data has arrived
 };
 

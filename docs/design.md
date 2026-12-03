@@ -335,7 +335,9 @@ Two independent signals decide the state: whether the `stack` endpoint is alive,
 
 ![Alert state](mockups/02-alert.png)
 
-Alert: the `target` gets the red treatment (a red ring around the lead vehicle, a red trajectory, a red lane line). The pill at the top center shows `text` with `code` in small print. `critical` pulses the pill at 1 Hz. If the alert list becomes empty, the page holds the state for 500 ms and then clears it. A flickering alert therefore does not flicker on screen.
+Alert: the `target` gets the red treatment (a red ring around the lead vehicle, a red trajectory, a red lane line). The pill at the top center shows `text` with `code` in small print. `critical` pulses the pill at 1 Hz.
+
+Alert hold: the pill shows one alert, and that alert stays for `alert_hold_s` (section 7) after its last frame. Only a higher alert replaces it before that: `AEB` is over the other `critical` alerts, and those are over `warn`. When the hold ends, the pill shows the highest alert that is active then, or it clears. The target of the alert holds with it. An alert shows from its first frame, so the hold does not delay a warning, and the page drops no alert. VisionPilot on the OpenLane clips switches between `FCW`, `AEB` and no alert from frame to frame. With a hold of 0.5 s for the full list, the pill of the clip lane_8 changed 14 times in 20 s, and 8 of these states were shorter than 1 s. With 1.5 s for the shown alert, it changes 7 times, and 1 state is shorter than 1 s.
 
 Lane departure: an alert with code `LLDW` or `RLDW` is a lane departure warning to the left or to the right. The page shows it also at severity `info`, as `warn` with the code `LDW` for both sides and target `lane_left` or `lane_right`. VisionPilot sends it at `info` with target `trajectory`. The lane line of that side turns red. A stack that sends no `lanes` has no such line, so the page draws a red line 0.3 m wide on that edge of the trajectory ribbon. `ldw` (section 7) hides these warnings.
 
@@ -411,6 +413,8 @@ Keyboard, plus the two camera buttons of section 6.1:
 URL query parameters override `config.json` key by key.
 
 `fcw_ttc_s` is the time to collision in seconds below which the page warns (section 6.3). Without the key, the page uses 3.0 s. Use 4.5 s for a stack that brakes as early as VisionPilot at 20 m/s.
+
+`alert_hold_s` is the time in seconds that the pill keeps an alert after its last frame (section 6.3). Without the key, the page uses 1.5 s.
 
 `ldw` set to `false` hides the lane departure warnings (section 6.3). In the query, use `ldw=0` or `ldw=1`. Use it for a setup whose stack reports a lane departure all the time, for example with a camera that is not calibrated.
 

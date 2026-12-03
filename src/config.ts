@@ -7,6 +7,7 @@ export type Config = {
   theme: "dark" | "light";
   camera: { chase: CameraPreset; high: CameraPreset };
   fcw_ttc_s?: number; // the page warns below this time to collision
+  alert_hold_s?: number; // the pill keeps an alert this long after its last frame
   ldw?: boolean; // false hides the stack's lane departure warnings
 };
 
@@ -34,10 +35,10 @@ export function loadConfig(query: URLSearchParams, fileConfig: Config): Config {
       // Drop a value the type does not allow, so ?units=furlongs cannot lie to Config.
       if (SCALAR_VALUES[k] && !SCALAR_VALUES[k].includes(v)) continue;
       (c as unknown as Record<string, string>)[k] = v;
-    } else if (k === "fcw_ttc_s") {
+    } else if (k === "fcw_ttc_s" || k === "alert_hold_s") {
       const n = Number(v);
       if (v.trim() === "" || !Number.isFinite(n) || n <= 0) continue;
-      c.fcw_ttc_s = n;
+      c[k] = n;
     } else if (k === "ldw") {
       if (v === "0" || v === "1") c.ldw = v === "1";
     } else if (preset) {

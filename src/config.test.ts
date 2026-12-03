@@ -51,6 +51,11 @@ describe("loadConfig", () => {
     expect(c.fcw_ttc_s).toBe(2.5);
   });
 
+  it("overrides the alert hold from the query, and drops a value that is not positive", () => {
+    expect(loadConfig(new URLSearchParams("alert_hold_s=0.5"), file).alert_hold_s).toBe(0.5);
+    expect(loadConfig(new URLSearchParams("alert_hold_s=0"), file)).toEqual(file);
+  });
+
   it("drops an FCW threshold that is empty, non-numeric, infinite, zero, or negative", () => {
     expect(loadConfig(new URLSearchParams("fcw_ttc_s="), file)).toEqual(file);
     expect(loadConfig(new URLSearchParams("fcw_ttc_s=not-a-number"), file)).toEqual(file);

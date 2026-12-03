@@ -20,7 +20,7 @@ import { mapToScene, yawToSceneRotation } from "./frames";
 import { ObjectManager, type RawObject } from "./objects";
 import { replaceEgoMesh } from "./ego";
 import { Hud, leadLabelText, type HudData } from "./hud";
-import { AlertPill, collectAlerts, type Banner } from "./alert";
+import { ALERT_DEFAULT_HOLD_S, AlertPill, collectAlerts, type Banner } from "./alert";
 import { AebHold, Fcw, FCW_DEFAULT_TTC_S, withAebHold, withPageFcw } from "./fcw";
 import { TtcBar, ttcBarView } from "./ttcbar";
 import { LaneManager, type RawLane } from "./lanes";
@@ -327,7 +327,7 @@ function animate() {
     trajectory.rebuild(egoSceneX, egoSceneZ, egoRawYaw);
   }
 
-  // Apply alert targets to scene objects using the held list so the 500 ms
+  // Apply alert targets to scene objects using the held list so the alert
   // hold also covers the ring, trajectory, and lane colors (design §6.3).
   const targets = new Set(alertPill.held.map((a) => a.target).filter(Boolean) as string[]);
   objManager.setLeadAlert(targets.has("lead"));
@@ -441,6 +441,7 @@ fetchConfig()
     setTheme(c.theme);
     pip.start(c.camera_url);
     fcw.thresholdS = c.fcw_ttc_s ?? FCW_DEFAULT_TTC_S;
+    alertPill.holdS = c.alert_hold_s ?? ALERT_DEFAULT_HOLD_S;
     ldw = c.ldw ?? true;
 
     cameraController = createCameraController(camera, c.camera);
