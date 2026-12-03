@@ -412,7 +412,7 @@ function animate() {
   const stackStatus = allByRole("stack", "status")[0] as unknown as StatusMsg | undefined;
   const limitMps = stackStatus?.speed_limit_mps ?? null;
 
-  // --- lead vehicle info (same number as the scene label) ---
+  // --- lead vehicle info for the scene label ---
   const leadDistM = objManager.leadDistM(egoSceneX, egoSceneZ);
   const leadGapS = leadDistM !== null && speedMps >= 0.5 ? leadDistM / speedMps : null;
 
@@ -428,8 +428,6 @@ function animate() {
     speedDisplay: toDisplay(speedMps),
     units,
     limitDisplay: limitMps !== null ? toDisplay(limitMps) : null,
-    leadDistM,
-    leadGapS,
     steeringRad: steerRad,
     accelMps2: takeoverLook ? controlAccel : accelMps2,
     statusLine: takeoverLook

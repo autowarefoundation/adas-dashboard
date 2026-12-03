@@ -400,29 +400,6 @@
         margin-top: 1px;
       }
 
-      /* Lead vehicle row */
-      #hud-lead-row {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 0;
-        font-size: 12px;
-      }
-      .hud-lbl {
-        font-size: 10px;
-        letter-spacing: 0.06em;
-        opacity: 0.5;
-        min-width: 30px;
-      }
-      .hud-val {
-        color: var(--fg-strong);
-        font-weight: 600;
-      }
-      .hud-unit {
-        font-size: 10px;
-        opacity: 0.6;
-      }
-
       /* Steering wheel + pedal bar row */
       .hud-controls-row {
         display: flex;
@@ -571,15 +548,6 @@
 
         <!-- Takeover and Stopped: what the supervisor is doing -->
         <div id="hud-state-line" hidden></div>
-
-        <!-- Lead vehicle distance and time gap -->
-        <div id="hud-lead-row" hidden>
-          <span class="hud-lbl">LEAD</span>
-          <span id="hud-lead-dist" class="hud-val">--</span>
-          <span class="hud-unit">m</span>
-          <span style="margin-left: 6px" id="hud-lead-gap" class="hud-val">--</span>
-          <span class="hud-unit">s gap</span>
-        </div>
 
         <!-- Steering wheel icon + single signed pedal bar -->
         <div class="hud-controls-row">

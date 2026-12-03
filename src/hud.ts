@@ -2,8 +2,6 @@ export type HudData = {
   speedDisplay: number; // in display units (mph or km/h)
   units: "mph" | "km/h";
   limitDisplay: number | null; // in display units; null = field absent, hide the box
-  leadDistM: number | null; // null = no lead vehicle
-  leadGapS: number | null; // null = no lead or speed below threshold
   steeringRad: number; // CCW-positive (ego frame); positive = left turn
   accelMps2: number; // signed m/s²; positive = accelerating, negative = braking
   statusLine: string; // "<name> · <latency_ms> ms · <device>"
@@ -21,8 +19,8 @@ const STEERING_RATIO = 15;
 
 const fmtInt = (n: number) => Math.round(n).toString();
 
-// Scene label above the lead vehicle, e.g. "32 m · 2.7 s" (mockup 01). Same
-// numbers as the status panel; gapS is null below 0.5 m/s.
+// Scene label above the lead vehicle, e.g. "32 m · 2.7 s" (mockup 01). gapS is
+// null below 0.5 m/s.
 export function leadLabelText(distM: number, gapS: number | null): string {
   return gapS !== null ? `${fmtInt(distM)} m · ${gapS.toFixed(1)} s` : `${fmtInt(distM)} m`;
 }
@@ -36,9 +34,6 @@ export class Hud {
   private limitBox = document.getElementById("hud-limit-box") as HTMLElement;
   private limitEl = document.getElementById("hud-limit")!;
   private limitUnitEl = document.getElementById("hud-limit-unit")!;
-  private leadDistEl = document.getElementById("hud-lead-dist")!;
-  private leadGapEl = document.getElementById("hud-lead-gap")!;
-  private leadRow = document.getElementById("hud-lead-row") as HTMLElement;
   private wheelEl = document.getElementById("hud-wheel") as HTMLElement;
   private accelNegEl = document.getElementById("hud-accel-neg") as HTMLElement;
   private accelPosEl = document.getElementById("hud-accel-pos") as HTMLElement;
@@ -63,14 +58,6 @@ export class Hud {
       this.limitUnitEl.textContent = d.units;
     } else {
       this.limitBox.hidden = true;
-    }
-
-    if (d.leadDistM !== null) {
-      this.leadRow.hidden = false;
-      this.leadDistEl.textContent = fmtInt(d.leadDistM);
-      this.leadGapEl.textContent = d.leadGapS !== null ? d.leadGapS.toFixed(1) : "--";
-    } else {
-      this.leadRow.hidden = true;
     }
 
     this.wheelEl.style.transform = `rotate(${wheelIconDeg(d.steeringRad)}deg)`;
