@@ -426,7 +426,7 @@ URL query parameters override `config.json` key by key.
 
 `device` replaces the device text of the status line (section 6.4), by role: `{ "stack": "HPC", "supervisor": "" }`. An empty text hides the device. In the query, use `device.stack=HPC` and `device.supervisor=`. Use it where the page must name the kind of computer and not its product name. Without the key, the line shows the `device` of the `status` message.
 
-Both camera presets use a 45° vertical field of view.
+Both camera presets use a 45° vertical field of view. The camera follows the last `pose_map` of the ego. A vehicle that sends no `pose_map`, for example the clip player of the booth, keeps the ego at the origin, and the preset applies there too.
 
 On the bench, `camera_url` is a one-line `data:` page that stretches the MJPEG stream of `web_video_server` (section 15) over the whole PiP. A plain stream URL would show the image at its own size inside the `<iframe>`, with a margin and scroll bars.
 
