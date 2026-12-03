@@ -31,7 +31,7 @@ These decisions were taken in the design session on 2026-09-21 with mockups. The
 1. Layout: theater. The 3D scene fills the page. The camera image is a small picture-in-picture window at the top right that the operator can minimize. Numbers and status sit in a small panel at the bottom left and never compete with the scene.
 2. Alerts are drawn where the cause is. The lead vehicle gets a ring, the trajectory changes its color, the crossed lane line changes its color: red for `critical`, yellow for `warn`. A short pill at the top center names the alert in plain words. There is no permanent alert bar.
 3. Takeover keeps the scene alive. If the stack is lost, its layers fade to ghosts. If the supervisor takes control, the page frame turns amber and the pill explains. The ego vehicle keeps moving and slowing on real vehicle data until it stops. No modal card, no event timeline.
-4. Camera: a low chase camera behind and above the ego vehicle, about 25 degrees down. Pitch and distance are configuration values. A second, higher preset exists for tuning on the booth monitor.
+4. Camera: a low chase camera behind and above the ego vehicle, about 22 degrees down. It looks 24 m ahead, so the ego sits low in the view and the traffic ahead spreads over the middle, not along the top edge. Pitch, distance and look-ahead are configuration values. A second, higher preset exists for tuning on the booth monitor.
 5. Style: dark matte. Flat, lightly shaded solids on a dark gradient, one key light, soft shadows. A light theme uses the same layout with different color tokens.
 6. Layers: map lanes in grey to the horizon. Perceived lane lines in cyan, only where the stack reports them. The planned trajectory as a green ribbon. Objects as meshes. The ego vehicle as a white mesh.
 7. Other vehicles come from the stack only. Ground truth positions from the simulator are not drawn.
@@ -410,7 +410,7 @@ Keyboard, plus the two camera buttons of section 6.1:
   "theme": "dark",
   "fcw_ttc_s": 3.0,
   "camera": {
-    "chase": { "pitch_deg": 25, "distance_m": 18, "lookahead_m": 12 },
+    "chase": { "pitch_deg": 22, "distance_m": 11, "lookahead_m": 24 },
     "high": { "pitch_deg": 50, "distance_m": 60, "lookahead_m": 30 }
   }
 }
@@ -426,7 +426,7 @@ URL query parameters override `config.json` key by key.
 
 `device` replaces the device text of the status line (section 6.4), by role: `{ "stack": "HPC", "supervisor": "" }`. An empty text hides the device. In the query, use `device.stack=HPC` and `device.supervisor=`. Use it where the page must name the kind of computer and not its product name. Without the key, the line shows the `device` of the `status` message.
 
-Both camera presets use a 45° vertical field of view.
+Both camera presets use a 45° vertical field of view. The camera follows the last `pose_map` of the ego. A vehicle that sends no `pose_map`, for example the clip player of the booth, keeps the ego at the origin, and the preset applies there too.
 
 On the bench, `camera_url` is a one-line `data:` page that stretches the MJPEG stream of `web_video_server` (section 15) over the whole PiP. A plain stream URL would show the image at its own size inside the `<iframe>`, with a margin and scroll bars.
 

@@ -300,8 +300,6 @@ function animate() {
       road.position.x = s.x;
       road.position.z = s.z;
 
-      cameraController?.update(s.x, egoMesh.position.y, s.z, yaw);
-
       light.position.set(s.x + 15, 25, s.z + 10);
       light.target.position.set(s.x, 0, s.z);
       light.target.updateMatrixWorld();
@@ -317,6 +315,10 @@ function animate() {
       }
     }
   }
+
+  // The chase camera follows the last known pose. A vehicle that sends no pose_map, for
+  // example the clip player, keeps the ego at the origin, and the camera preset still applies.
+  cameraController?.update(egoSceneX, egoMesh.position.y, egoSceneZ, egoRawYaw);
 
   // --- objects (outside pose_map block: ego-frame objects need updating even
   //     when the vehicle endpoint has no pose_map this frame) ---
