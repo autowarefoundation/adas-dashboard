@@ -4,10 +4,6 @@ import { egoToScene, mapToScene } from "./frames";
 import { LINE_WIDTH_M, palette, STACK_LOST_FADE_S, STACK_LOST_OPACITY } from "./style";
 
 import carUrl from "../assets/meshes/car.glb?url";
-import suvUrl from "../assets/meshes/suv.glb?url";
-import truckUrl from "../assets/meshes/truck.glb?url";
-import busUrl from "../assets/meshes/bus.glb?url";
-import trailerUrl from "../assets/meshes/trailer.glb?url";
 import pedestrianUrl from "../assets/meshes/pedestrian.glb?url";
 import cyclistUrl from "../assets/meshes/cyclist.glb?url";
 import bicycleUrl from "../assets/meshes/bicycle.glb?url";
@@ -27,14 +23,31 @@ export type RawObject = {
 
 const MESH_URLS: Record<string, string> = {
   car: carUrl,
-  suv: suvUrl,
-  truck: truckUrl,
-  bus: busUrl,
-  trailer: trailerUrl,
   pedestrian: pedestrianUrl,
   cyclist: cyclistUrl,
   bicycle: bicycleUrl,
 };
+
+// A camera stack such as VisionPilot cannot tell a truck from a car: it guesses the class
+// from the width of the box. So every vehicle is drawn as the sedan (design section 9).
+const VEHICLE_CLASSES = new Set(["car", "suv", "truck", "bus", "trailer"]);
+const SEDAN_LENGTH_M = 4.5;
+const SEDAN_HEIGHT_M = 1.5;
+
+// The pose and size that the page draws. A vehicle that is not a car gets the sedan size,
+// and its rear end stays where the stack put it, so the gap to it does not change.
+export function drawnShape(o: RawObject): { x: number; y: number; length: number; height: number } {
+  if (o.class === "car" || !VEHICLE_CLASSES.has(o.class)) {
+    return { x: o.x, y: o.y, length: o.length, height: o.height };
+  }
+  const back = (o.length - SEDAN_LENGTH_M) / 2;
+  return {
+    x: o.x - back * Math.cos(o.yaw),
+    y: o.y - back * Math.sin(o.yaw),
+    length: SEDAN_LENGTH_M,
+    height: SEDAN_HEIGHT_M,
+  };
+}
 
 // GLBs are Z-up, +X-forward (trimesh export). Two-step fix:
 //   Rx(-π/2): Z-up → Y-up
@@ -163,9 +176,8 @@ export class ObjectManager {
     this.ready = true;
   }
 
-  private selectTemplate(cls: string, height: number, length: number): THREE.Group | null {
-    const key = cls === "car" && height / length > 0.36 ? "suv" : cls;
-    return this.templates.get(key) ?? null;
+  private selectTemplate(cls: string): THREE.Group | null {
+    return this.templates.get(VEHICLE_CLASSES.has(cls) ? "car" : cls) ?? null;
   }
 
   private makeMaterial(color: number): THREE.MeshStandardMaterial {
@@ -184,9 +196,10 @@ export class ObjectManager {
     const mats: THREE.MeshStandardMaterial[] = [];
     const meshes: THREE.Mesh[] = [];
     const outer = new THREE.Group();
-    outer.scale.set(obj.width, obj.height, obj.length);
+    const s = drawnShape(obj);
+    outer.scale.set(obj.width, s.height, s.length);
 
-    const template = this.selectTemplate(obj.class, obj.height, obj.length);
+    const template = this.selectTemplate(obj.class);
     let inner: THREE.Object3D;
 
     if (template) {
@@ -243,7 +256,8 @@ export class ObjectManager {
       }
 
       // Update scale every frame — tracker may correct dimensions mid-track.
-      entry.outer.scale.set(obj.width, obj.height, obj.length);
+      const s = drawnShape(obj);
+      entry.outer.scale.set(obj.width, s.height, s.length);
 
       // Update color when lead status changes.
       const newLead = obj.lead ?? false;
@@ -253,7 +267,7 @@ export class ObjectManager {
         for (const mat of entry.mats) mat.color.setHex(color);
       }
 
-      entry.motion = retarget(entry.motion, { x: obj.x, y: obj.y, yaw: obj.yaw }, nowMs);
+      entry.motion = retarget(entry.motion, { x: s.x, y: s.y, yaw: obj.yaw }, nowMs);
       entry.distM = obj.distance_m;
       entry.fadingOut = false;
       entry.frozen = false;

@@ -1,7 +1,14 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import * as THREE from "three";
 import { egoToScene } from "./frames";
-import { ObjectManager, poseAt, retarget, type Motion, type RawObject } from "./objects";
+import {
+  drawnShape,
+  ObjectManager,
+  poseAt,
+  retarget,
+  type Motion,
+  type RawObject,
+} from "./objects";
 
 // ---------------------------------------------------------------------------
 // egoToScene — pure function
@@ -248,5 +255,64 @@ describe("ObjectManager fade", () => {
 
     const tracked = (mgr as unknown as { tracked: Map<number, { opacity: number }> }).tracked;
     expect(tracked.get(1)!.opacity).toBeCloseTo(1, 1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// drawnShape — every vehicle is a sedan
+// ---------------------------------------------------------------------------
+
+describe("drawnShape", () => {
+  const obj = (
+    cls: string,
+    x: number,
+    y: number,
+    yaw: number,
+    length: number,
+    height: number,
+  ): RawObject => ({
+    id: 1,
+    class: cls,
+    x,
+    y,
+    yaw,
+    length,
+    height,
+    width: 2.5,
+  });
+
+  it("keeps a car as the stack sent it", () => {
+    expect(drawnShape(obj("car", 30, 1, 0, 4.8, 1.4))).toEqual({
+      x: 30,
+      y: 1,
+      length: 4.8,
+      height: 1.4,
+    });
+  });
+
+  // VisionPilot calls a wide box a truck: 10 m long with its center 5 m past its rear.
+  it("draws a truck as a sedan with the same rear end", () => {
+    const s = drawnShape(obj("truck", 35, -3.8, 0, 10, 3.2));
+    expect(s.length).toBe(4.5);
+    expect(s.height).toBe(1.5);
+    expect(s.x - s.length / 2).toBeCloseTo(35 - 10 / 2);
+    expect(s.y).toBeCloseTo(-3.8);
+  });
+
+  it("keeps the rear end along the heading of a map-frame vehicle", () => {
+    const s = drawnShape(obj("bus", 100, 50, Math.PI / 2, 12, 3.5));
+    expect(s.x).toBeCloseTo(100);
+    expect(s.y - s.length / 2).toBeCloseTo(50 - 12 / 2);
+  });
+
+  it("leaves people and unknown classes alone", () => {
+    for (const cls of ["pedestrian", "cyclist", "barrier"]) {
+      expect(drawnShape(obj(cls, 10, 2, 0, 0.8, 1.8))).toEqual({
+        x: 10,
+        y: 2,
+        length: 0.8,
+        height: 1.8,
+      });
+    }
   });
 });
