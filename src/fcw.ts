@@ -58,12 +58,24 @@ export function aheadRange(
   return ahead.length ? Math.min(...ahead.map((o) => o.x - o.length / 2)) : null;
 }
 
-// One FCW for the page's own warning and for the stack's. The stack's FCW is a
-// braking label, so it comes late. But it comes before the stack's AEB, also
-// when the stack marks the lead late and the page has no distance for a TTC.
+// The stack's FCW while the page's own warning is off: the TTC is above the
+// threshold, or the page has none.
+export const FCW_CAUTION: ActiveAlert = {
+  code: "FCW",
+  severity: "warn",
+  text: "Vehicle ahead",
+  target: "lead",
+};
+
+// One FCW for the page's own warning and for the stack's, at two levels. The
+// page's warning is critical: the TTC is below the threshold. The stack's FCW
+// alone is a caution at warn. It is a braking label, so it comes late and says
+// nothing about the TTC. But it comes before the stack's AEB, also when the
+// stack marks the lead late and the page has no distance for a TTC.
 export function withPageFcw(alerts: ActiveAlert[], warn: boolean): ActiveAlert[] {
   const rest = alerts.filter((a) => a.code !== "FCW");
-  return warn || rest.length < alerts.length ? [...rest, FCW_ALERT] : rest;
+  if (warn) return [...rest, FCW_ALERT];
+  return rest.length < alerts.length ? [...rest, FCW_CAUTION] : rest;
 }
 
 export const AEB_ALERT: ActiveAlert = {

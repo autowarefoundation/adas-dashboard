@@ -138,15 +138,15 @@ export class TrajectoryRibbon {
     return this.frame === "ego" && !this.lost;
   }
 
-  setAlert(isAlert: boolean): void {
-    this.mat.color.setHex(isAlert ? palette.alert : palette.traj);
+  setAlert(isAlert: boolean, color = palette.alert): void {
+    this.mat.color.setHex(isAlert ? color : palette.traj);
   }
 
-  // Lane departure (design §6.3): a red line on that edge of the ribbon, which
+  // Lane departure (design §6.3): a line on that edge of the ribbon, which
   // stands for the lane line of a stack that sends no lanes. The next rebuild draws it.
-  setEdgeAlert(side: "left" | "right" | null): void {
+  setEdgeAlert(side: "left" | "right" | null, color = palette.alert): void {
     this.edgeSide = side;
-    this.edgeMat.color.setHex(palette.alert);
+    this.edgeMat.color.setHex(color);
     if (!side && this.edgeMesh) this.edgeMesh.visible = false;
   }
 

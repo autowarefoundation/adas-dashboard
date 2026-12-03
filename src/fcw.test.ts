@@ -5,6 +5,7 @@ import {
   aheadRange,
   Fcw,
   FCW_ALERT,
+  FCW_CAUTION,
   FCW_DEFAULT_TTC_S,
   pathLateral,
   withAebHold,
@@ -172,9 +173,12 @@ describe("withPageFcw", () => {
   };
   it("shows one FCW when the stack or the page warns", () => {
     expect(withPageFcw([vpFcw, aeb], true)).toEqual([aeb, FCW_ALERT]);
-    expect(withPageFcw([vpFcw], false)).toEqual([FCW_ALERT]);
     expect(withPageFcw([], true)).toEqual([FCW_ALERT]);
     expect(withPageFcw([aeb], false)).toEqual([aeb]);
+  });
+  it("shows the stack FCW as a caution while the page does not warn", () => {
+    expect(withPageFcw([vpFcw], false)).toEqual([FCW_CAUTION]);
+    expect(FCW_CAUTION.severity).toBe("warn");
   });
 });
 

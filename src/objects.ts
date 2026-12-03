@@ -141,6 +141,7 @@ export class ObjectManager {
   private scene: THREE.Scene;
   private templates = new Map<string, THREE.Group>();
   private tracked = new Map<number, Entry>();
+  private ringColor = palette.alert;
   private ready = false;
 
   constructor(scene: THREE.Scene) {
@@ -356,7 +357,8 @@ export class ObjectManager {
   }
 
   // Show or hide the alert ring on the lead vehicle (design §6.3 Alert state).
-  setLeadAlert(show: boolean): void {
+  setLeadAlert(show: boolean, color = palette.alert): void {
+    this.ringColor = color;
     for (const entry of this.tracked.values()) {
       if (show && entry.isLead && !entry.ring) {
         // A flat circle of paint around the car. It is a scene child so the
@@ -364,13 +366,16 @@ export class ObjectManager {
         const r = 0.75 * Math.max(entry.outer.scale.x, entry.outer.scale.z);
         const geom = new THREE.RingGeometry(r - LINE_WIDTH_M / 2, r + LINE_WIDTH_M / 2, 64);
         geom.rotateX(-Math.PI / 2); // lie flat, facing up
-        const ring = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: palette.alert }));
+        const ring = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color }));
         ring.position.set(entry.outer.position.x, RING_Y, entry.outer.position.z);
         this.scene.add(ring);
         entry.ring = ring;
       }
       // Update every entry so rings on former leads are hidden when the lead flag moves.
-      if (entry.ring) entry.ring.visible = show && entry.isLead;
+      if (entry.ring) {
+        entry.ring.visible = show && entry.isLead;
+        (entry.ring.material as THREE.MeshBasicMaterial).color.setHex(color);
+      }
     }
   }
 
@@ -379,7 +384,7 @@ export class ObjectManager {
     for (const entry of this.tracked.values()) {
       const color = entry.isLead ? palette.lead : palette.traffic;
       for (const mat of entry.mats) mat.color.setHex(color);
-      if (entry.ring) (entry.ring.material as THREE.MeshBasicMaterial).color.setHex(palette.alert);
+      if (entry.ring) (entry.ring.material as THREE.MeshBasicMaterial).color.setHex(this.ringColor);
     }
   }
 

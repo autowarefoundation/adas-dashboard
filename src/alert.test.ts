@@ -128,6 +128,22 @@ describe("AlertPill.setAlerts — hold and clear", () => {
     expect(codeEl.textContent).toBe("FCW"); // the FCW is still in the list
   });
 
+  it("shows a warn FCW over a lane departure, and holds its critical level", () => {
+    const caution: ActiveAlert = { code: "FCW", severity: "warn", text: "Vehicle ahead" };
+    const { pill, el, codeEl } = makePill();
+    pill.setAlerts([warn]);
+    pill.setAlerts([warn, caution]);
+    expect(codeEl.textContent).toBe("FCW");
+    expect(el.dataset.severity).toBe("warn");
+    pill.setAlerts([crit]);
+    expect(el.dataset.severity).toBe("critical");
+    pill.setAlerts([caution]); // the TTC is long again
+    pill.tick(1.4);
+    expect(el.dataset.severity).toBe("critical");
+    pill.tick(0.11);
+    expect(el.dataset.severity).toBe("warn");
+  });
+
   it("does not show a lower alert that ended during the hold", () => {
     const { pill, el } = makePill();
     pill.setAlerts([aeb, crit, warn]);

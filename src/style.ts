@@ -30,6 +30,7 @@ export const palette = {
   lead: 0xef4444,
   ego: 0xd9d9d9,
   alert: 0xb91c1c,
+  warn: 0xfacc15,
   ambient: 0x334455,
 };
 
@@ -44,6 +45,7 @@ export const PALETTE_TOKENS: Record<keyof Palette, string> = {
   lead: "--lead",
   ego: "--ego",
   alert: "--alert",
+  warn: "--warn",
   ambient: "--ambient",
 };
 
