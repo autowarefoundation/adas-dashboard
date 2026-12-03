@@ -231,7 +231,7 @@ function animate() {
   }
   // The ghost states hide the TTC bar: the reset clears the TTC, and the alerts do not count.
   const shown = (code: string) => !ghost && alertPill.held.some((a) => a.code === code);
-  ttcBar.show(ttcBarView(fcw.state.ttcS, fcw.thresholdS, shown("AEB"), shown("FCW")));
+  ttcBar.show(ttcBarView(fcw.state.ttcS, fcw.thresholdS, shown("FCW"), shown("AEB")));
   if (ghost && !wasGhost) {
     objManager.stackLost();
     laneManager.stackLost();

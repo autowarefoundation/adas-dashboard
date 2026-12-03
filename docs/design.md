@@ -343,7 +343,7 @@ The page shows one `FCW` for its own warning and for the `FCW` that the stack se
 
 The page holds the `AEB` until the car stands. VisionPilot sets its `AEB` for a brake command below -5 m/s², and that command gets weaker seconds before the stop. The hold ends when the ego `speed_mps` is 0.1 m/s or less. It also ends when the car is 1 m/s faster than its slowest speed since the `AEB`, and 20 s after the last stack `AEB`. If the car lost less than 2 m/s since the first `AEB`, the page does not hold the `AEB`. This is the case with a recorded clip, where the car does not react to the brake command. The page clears its warning and the hold in Stack lost, Takeover and Stopped.
 
-A TTC bar under the pill shows the TTC on a scale from 0 to 4 s. A marker and the value show the current TTC. The bar shows while the lead is closing and the TTC is under 4 s. It also shows with an `FCW` or an `AEB` that has no TTC, and then it has no marker. The part below `fcw_ttc_s` is amber and the rest is green. During `AEB` the whole bar is red. The bar hides in Stack lost, Takeover and Stopped.
+A TTC bar under the pill shows the TTC on a scale from 0 to 4 s. A marker and the value show the current TTC. The bar shows only while the pill shows the `FCW`. An `FCW` that has no TTC shows the bar with no marker. The part below `fcw_ttc_s` is amber and the rest is green. The bar hides during `AEB`: the car brakes then, and the TTC gets longer. The bar also hides in Stack lost, Takeover and Stopped.
 
 ![Takeover state](mockups/03-takeover.png)
 
