@@ -194,7 +194,7 @@ describe("collectAlerts", () => {
       { type: "alerts", alerts: [{ code: "SI", severity: "info", text: "standby" }] },
       { type: "alerts", alerts: [{ code: "LLDW", severity: "warn", text: "Lane" }] },
     ]);
-    expect(got.map((a) => a.code)).toEqual(["FCW", "LLDW"]);
+    expect(got.map((a) => a.code)).toEqual(["FCW", "LDW"]);
     expect(got[0].target).toBe("lead");
   });
 
@@ -202,7 +202,7 @@ describe("collectAlerts", () => {
     expect(collectAlerts([{ type: "alerts" }])).toEqual([]);
   });
 
-  it("shows a lane departure warning sent at info as warn on its lane side", () => {
+  it("shows a lane departure warning sent at info as warn LDW on its lane side", () => {
     // What VisionPilot sends.
     const msg = {
       type: "alerts",
@@ -212,8 +212,8 @@ describe("collectAlerts", () => {
       ],
     };
     expect(collectAlerts([msg])).toEqual([
-      { code: "LLDW", severity: "warn", text: "Drifting left", target: "lane_left" },
-      { code: "RLDW", severity: "warn", text: "Drifting right", target: "lane_right" },
+      { code: "LDW", severity: "warn", text: "Drifting left", target: "lane_left" },
+      { code: "LDW", severity: "warn", text: "Drifting right", target: "lane_right" },
     ]);
     expect(collectAlerts([msg], false)).toEqual([]);
   });
