@@ -10,7 +10,7 @@ import twinStackJsonl from "../recordings/twin-highway-stop/stack.jsonl?raw";
 import twinWorldJsonl from "../recordings/twin-highway-stop/world.jsonl?raw";
 import { setRoles, recordMessage, closeEndpoint, allByRole, hasRole, latestByRole } from "./state";
 import { AlertPill, collectAlerts, type ActiveAlert } from "./alert";
-import { AebHold, Fcw, withAebHold, withPageFcw } from "./fcw";
+import { AebHold, confirmAeb, Fcw, withAebHold, withPageFcw } from "./fcw";
 import { StateMachine, isGhost, readInputs, type PageState } from "./states";
 
 type Msg = Record<string, unknown> & { type: string; t_ms: number };
@@ -63,10 +63,11 @@ function step(
   hold: AebHold,
   t: number,
 ): { state: PageState; alerts: ActiveAlert[] } {
-  const stack = collectAlerts([
-    ...allByRole("stack", "alerts"),
-    ...allByRole("supervisor", "alerts"),
-  ]);
+  const stack = confirmAeb(
+    collectAlerts([...allByRole("stack", "alerts"), ...allByRole("supervisor", "alerts")]),
+    fcw.state.ttcS,
+    hold.active,
+  );
   const ego = latestByRole("vehicle", "ego") as { speed_mps?: number } | undefined;
   const held = hold.update(
     t,

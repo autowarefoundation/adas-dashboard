@@ -21,7 +21,7 @@ import { ObjectManager, type RawObject } from "./objects";
 import { replaceEgoMesh } from "./ego";
 import { Hud, leadLabelText, type HudData } from "./hud";
 import { ALERT_DEFAULT_HOLD_S, AlertPill, collectAlerts, type Banner } from "./alert";
-import { AebHold, Fcw, FCW_DEFAULT_TTC_S, withAebHold, withPageFcw } from "./fcw";
+import { AebHold, confirmAeb, Fcw, FCW_DEFAULT_TTC_S, withAebHold, withPageFcw } from "./fcw";
 import { TtcBar, ttcBarView } from "./ttcbar";
 import { LaneManager, type RawLane } from "./lanes";
 import { TrajectoryRibbon } from "./trajectory";
@@ -207,9 +207,10 @@ function animate() {
   // --- alerts: union across all stack/supervisor endpoints, with one FCW for the
   //     page's own warning and the stack's, and the AEB held until the stop
   //     (design section 6.3) ---
-  const stackAlerts = collectAlerts(
-    [...allByRole("stack", "alerts"), ...allByRole("supervisor", "alerts")],
-    ldw,
+  const stackAlerts = confirmAeb(
+    collectAlerts([...allByRole("stack", "alerts"), ...allByRole("supervisor", "alerts")], ldw),
+    fcw.state.ttcS,
+    aebHold.active,
   );
   const egoNow = latestByRole("vehicle", "ego") as EgoMsg | undefined;
   const aebHeld = aebHold.update(

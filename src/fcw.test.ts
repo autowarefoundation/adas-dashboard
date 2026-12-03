@@ -6,6 +6,7 @@ import {
   Fcw,
   FCW_ALERT,
   FCW_CAUTION,
+  confirmAeb,
   FCW_DEFAULT_TTC_S,
   pathLateral,
   withAebHold,
@@ -179,6 +180,22 @@ describe("withPageFcw", () => {
   it("shows the stack FCW as a caution while the page does not warn", () => {
     expect(withPageFcw([vpFcw], false)).toEqual([FCW_CAUTION]);
     expect(FCW_CAUTION.severity).toBe("warn");
+  });
+});
+
+describe("confirmAeb", () => {
+  const aeb = { code: "AEB", severity: "critical" as const, text: "Emergency braking" };
+  const ldw = { code: "LDW", severity: "warn" as const, text: "Drifting left" };
+  it("keeps the stack AEB with a TTC on the scale of the bar, or during the hold", () => {
+    expect(confirmAeb([aeb, ldw], 4.9, false)).toEqual([aeb, ldw]);
+    expect(confirmAeb([aeb], null, true)).toEqual([aeb]);
+    expect(confirmAeb([aeb], 30, true)).toEqual([aeb]);
+  });
+  it("counts the stack AEB as its FCW without a collision course", () => {
+    // VisionPilot on the clip lane_8: a brake command for a bend of the path, no car near.
+    expect(confirmAeb([aeb, ldw], null, false).map((a) => a.code)).toEqual(["FCW", "LDW"]);
+    expect(confirmAeb([aeb], 6, false).map((a) => a.code)).toEqual(["FCW"]);
+    expect(withPageFcw(confirmAeb([aeb], null, false), false)).toEqual([FCW_CAUTION]);
   });
 });
 
