@@ -21,7 +21,7 @@ import { ObjectManager, type RawObject } from "./objects";
 import { replaceEgoMesh } from "./ego";
 import { Hud, leadLabelText, type HudData } from "./hud";
 import { AlertPill, collectAlerts, type Banner } from "./alert";
-import { AebHold, Fcw, FCW_DEFAULT_TTC_S, leadDistance, withAebHold, withPageFcw } from "./fcw";
+import { AebHold, Fcw, FCW_DEFAULT_TTC_S, withAebHold, withPageFcw } from "./fcw";
 import { TtcBar, ttcBarView } from "./ttcbar";
 import { LaneManager, type RawLane } from "./lanes";
 import { TrajectoryRibbon } from "./trajectory";
@@ -463,7 +463,7 @@ fetchConfig()
           // The page's TTC warning, on the stack clock only. Not in the ghost states.
           if (msg.type === "objects" && hasRole(n, "stack") && !isGhost(machine.state)) {
             const ego = latestByRole("vehicle", "ego") as EgoMsg | undefined;
-            fcw.update(msg.t_ms as number, leadDistance(msg), ego?.speed_mps ?? 0);
+            fcw.feed(msg, latestByRole("stack", "trajectory"), ego?.speed_mps ?? 0);
           }
         },
         onClose: (n) => {

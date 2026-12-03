@@ -1,19 +1,26 @@
 import type { ActiveAlert } from "./alert";
 
-// The page's own forward collision warning (design section 4): time to
-// collision (TTC) to the lead vehicle, from the stack's lead distance_m and the
-// ego speed. VisionPilot's own FCW is a braking label, not an early warning.
+// The page's own forward collision warning (design section 6.3): time to
+// collision (TTC) to the vehicle ahead. TTC is the range of its box in the
+// stack's objects divided by the closing speed, and the closing speed is the
+// slope of that range. Both come from one box, so a scale error of the range
+// cancels. A camera has such an error at long distance. The stack's own lead
+// distance follows a stopped car late, and VisionPilot's own FCW is a braking
+// label, not an early warning.
 
 export const FCW_DEFAULT_TTC_S = 3.0;
-export const TTC_BAR_MAX_S = 4;
+export const TTC_BAR_MAX_S = 6;
 
-// First values. The desktop traces set them (design section 7).
-const WINDOW_S = 1.0; // distance history for the closing speed
-const MIN_SAMPLES = 3; // samples before the slope counts
-const JUMP_M = 6; // a larger distance step is a different object
+// Set on the recorded digital twin runs and clips (design section 6.3).
+const WINDOW_S = 1.0; // range history for the closing speed
+const MIN_SAMPLES = 5; // samples before the slope counts
+const JUMP_FRAC = 0.2; // a larger range step is a different vehicle
+const GAP_S = 0.35; // the history and the warning live over a gap this long
+const ON_FRAMES = 3; // frames below the threshold before the warning starts
 const MIN_EGO_MPS = 1.0;
-const MIN_CLOSING_MPS = 0.1;
-const HYST_S = 0.3; // the warning ends at threshold + HYST_S
+const MIN_CLOSING_MPS = 0.5;
+const HYST_S = 0.5; // the warning ends at threshold + HYST_S
+const IN_PATH_RAD = 0.035; // half a lane at 50 m, as an angle: a range error moves y with x
 
 export type FcwState = { ttcS: number | null; warn: boolean };
 
@@ -24,16 +31,31 @@ export const FCW_ALERT: ActiveAlert = {
   target: "lead",
 };
 
-export function nextWarn(prev: boolean, ttcS: number | null, thresholdS: number): boolean {
-  if (ttcS === null) return false;
-  return prev ? ttcS <= thresholdS + HYST_S : ttcS < thresholdS;
+type Box = { x: number; y: number; length: number; lead?: boolean; distance_m?: unknown };
+
+// The lateral position of the path at x, from the points of an ego frame
+// trajectory. Past the last point it keeps that point's value.
+export function pathLateral(pts: [number, number][]): (x: number) => number {
+  return (x) => (pts.find((p) => p[0] >= x) ?? pts.at(-1))?.[1] ?? 0;
 }
 
-// distance_m of the object marked lead in a stack objects message, or null.
-export function leadDistance(objectsMsg: Record<string, unknown>): number | null {
-  const objs = objectsMsg.objects as { lead?: boolean; distance_m?: unknown }[] | undefined;
-  const d = objs?.find((o) => o.lead === true)?.distance_m;
-  return typeof d === "number" ? d : null;
+// Range in meters to the rear of the vehicle ahead in a stack objects message:
+// the object marked lead, or without one the nearest object in the path. The
+// stack marks a far lead late. A map frame message has no ego position, so
+// there the range is the lead's distance_m.
+export function aheadRange(
+  objectsMsg: Record<string, unknown>,
+  pathY: (x: number) => number = () => 0,
+): number | null {
+  const objs = (objectsMsg.objects as Box[] | undefined) ?? [];
+  const lead = objs.find((o) => o.lead === true);
+  if (objectsMsg.frame !== "ego") {
+    return typeof lead?.distance_m === "number" ? lead.distance_m : null;
+  }
+  const ahead = lead
+    ? [lead]
+    : objs.filter((o) => o.x > 0 && Math.abs(o.y - pathY(o.x)) < IN_PATH_RAD * o.x);
+  return ahead.length ? Math.min(...ahead.map((o) => o.x - o.length / 2)) : null;
 }
 
 // One FCW for the page's own warning and for the stack's. The stack's FCW is a
@@ -95,7 +117,7 @@ export function withAebHold(alerts: ActiveAlert[], held: boolean): ActiveAlert[]
 
 export class Fcw {
   private samples: { t: number; d: number }[] = [];
-  private newObject = false;
+  private below = 0; // frames in a row with the TTC below the threshold
   private last: FcwState = { ttcS: null, warn: false };
 
   constructor(public thresholdS = FCW_DEFAULT_TTC_S) {}
@@ -106,42 +128,50 @@ export class Fcw {
 
   reset(): void {
     this.samples = [];
-    this.newObject = false;
+    this.below = 0;
     this.last = { ttcS: null, warn: false };
   }
 
-  // tMs is the stack clock. Never pass a vehicle time.
-  update(tMs: number, leadDistM: number | null, egoMps: number): FcwState {
+  // One stack objects message. trajMsg is that stack's latest trajectory.
+  feed(
+    objectsMsg: Record<string, unknown>,
+    trajMsg: Record<string, unknown> | undefined,
+    egoMps: number,
+  ): FcwState {
+    const pts = trajMsg?.frame === "ego" ? (trajMsg.pts as [number, number][]) : [];
+    const range = aheadRange(objectsMsg, pathLateral(pts));
+    return this.update(objectsMsg.t_ms as number, range, egoMps);
+  }
+
+  // tMs is the stack clock. Never pass a vehicle time. rangeM is aheadRange().
+  update(tMs: number, rangeM: number | null, egoMps: number): FcwState {
     const prev = this.samples.at(-1);
     if (prev && tMs <= prev.t) this.reset();
-    if (leadDistM === null) return (this.last = { ttcS: null, warn: false });
+    if (rangeM === null) {
+      // A detector drops a far box for a frame or two. Keep the state over that.
+      if (!prev || tMs - prev.t > GAP_S * 1000) this.reset();
+      return this.last;
+    }
 
     this.samples = this.samples.filter((s) => tMs - s.t <= WINDOW_S * 1000);
     const kept = this.samples.at(-1);
-    if (!kept) this.newObject = false;
-    else if (Math.abs(leadDistM - kept.d) > JUMP_M) {
-      // A different object, for example a stopped car after a cut-out.
-      // Until a history builds up, treat it as stopped.
-      this.samples = [];
-      this.newObject = true;
+    if (kept && Math.abs(rangeM - kept.d) > JUMP_FRAC * kept.d) this.samples = [];
+    this.samples.push({ t: tMs, d: rangeM });
+
+    let ttcS: number | null = null;
+    if (this.samples.length >= MIN_SAMPLES && egoMps >= MIN_EGO_MPS) {
+      const closing = -slope(this.samples);
+      if (closing > MIN_CLOSING_MPS) ttcS = rangeM / closing;
     }
-    this.samples.push({ t: tMs, d: leadDistM });
-
-    let closing: number | null;
-    if (this.samples.length >= MIN_SAMPLES) {
-      closing = -slope(this.samples);
-      this.newObject = false; // the fallback is for the first frames after a jump only
-    } else closing = this.newObject ? egoMps : null;
-
-    const ttcS =
-      closing === null || egoMps < MIN_EGO_MPS || closing < MIN_CLOSING_MPS
-        ? null
-        : leadDistM / closing;
-    return (this.last = { ttcS, warn: nextWarn(this.last.warn, ttcS, this.thresholdS) });
+    this.below = ttcS !== null && ttcS < this.thresholdS ? this.below + 1 : 0;
+    const warn =
+      ttcS !== null &&
+      (this.last.warn ? ttcS <= this.thresholdS + HYST_S : this.below >= ON_FRAMES);
+    return (this.last = { ttcS, warn });
   }
 }
 
-// Least-squares slope of distance over time, in m/s.
+// Least-squares slope of the range over time, in m/s.
 function slope(s: { t: number; d: number }[]): number {
   const tm = s.reduce((a, p) => a + p.t, 0) / s.length;
   const dm = s.reduce((a, p) => a + p.d, 0) / s.length;

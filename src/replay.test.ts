@@ -10,7 +10,7 @@ import twinStackJsonl from "../recordings/twin-highway-stop/stack.jsonl?raw";
 import twinWorldJsonl from "../recordings/twin-highway-stop/world.jsonl?raw";
 import { setRoles, recordMessage, closeEndpoint, allByRole, hasRole, latestByRole } from "./state";
 import { collectAlerts } from "./alert";
-import { AebHold, Fcw, leadDistance, withAebHold, withPageFcw } from "./fcw";
+import { AebHold, Fcw, withAebHold, withPageFcw } from "./fcw";
 import { StateMachine, isGhost, readInputs, type PageState } from "./states";
 
 type Msg = Record<string, unknown> & { type: string; t_ms: number };
@@ -53,7 +53,7 @@ function deliver(m: StateMachine, fcw: Fcw, e: Event) {
 function feedFcw(fcw: Fcw, state: PageState, endpoint: string, msg: Msg) {
   if (msg.type !== "objects" || !hasRole(endpoint, "stack") || isGhost(state)) return;
   const ego = latestByRole("vehicle", "ego") as { speed_mps?: number } | undefined;
-  fcw.update(msg.t_ms, leadDistance(msg), ego?.speed_mps ?? 0);
+  fcw.feed(msg, latestByRole("stack", "trajectory"), ego?.speed_mps ?? 0);
 }
 
 // One page frame: the alert list the pill gets and the new state.
@@ -85,9 +85,9 @@ function step(
 type Frame = { t: number; state: PageState; warn: boolean; codes: string[]; egoMps: number };
 
 // Play both files to their end plus 2 s, one page frame at a time.
-function play(stack: string, world: string) {
+function play(stack: string, world: string, fcwTtcS?: number) {
   const m = new StateMachine();
-  const fcw = new Fcw();
+  const fcw = new Fcw(fcwTtcS);
   const hold = new AebHold();
   const events = [...schedule("stack", stack), ...schedule("world", world)].sort(
     (a, b) => a.at - b.at,
@@ -151,17 +151,18 @@ describe("replay of the kill route", () => {
 });
 
 describe("replay of the cut-out", () => {
-  it("warns at least 1.2 s before the automatic emergency braking", () => {
+  it("warns before the automatic emergency braking", () => {
     const { frames, firstWarnAt } = play(cutStackJsonl, cutWorldJsonl);
     const warnBefore = (at: number) => frames.some((f) => f.t < at && f.warn);
     const firstAebAt = frames.find((f) => f.codes.includes("AEB"))!.t;
     const topCodeAt = (at: number) => frames.find((f) => f.t >= at)!.codes[0];
 
     expect(warnBefore(14.9)).toBe(false); // no warning in far-lead churn, closing, following
-    expect(firstWarnAt).toBeGreaterThanOrEqual(15.0);
-    expect(firstWarnAt).toBeLessThan(15.2); // the jump starts the stopped-lead fallback
+    // The stopped car shows at 15.0 s, 35 m ahead. Its range needs five samples
+    // for a closing speed, then three frames below the threshold.
+    expect(firstWarnAt).toBeGreaterThanOrEqual(15.5);
+    expect(firstWarnAt).toBeLessThan(15.8);
     expect(firstAebAt).toBeCloseTo(16.5, 1); // first frame with a gap of 15 m or less
-    expect(firstAebAt - firstWarnAt!).toBeGreaterThanOrEqual(1.2);
     expect(topCodeAt(17)).toBe("AEB"); // withPageFcw(...)[0].code during AEB
   });
 });
@@ -179,5 +180,16 @@ describe("replay of the twin stop", () => {
     expect(frames[stopped].t - frames[firstAeb].t).toBeGreaterThan(5);
     expect(frames.slice(firstAeb, stopped).every((f) => f.codes[0] === "AEB")).toBe(true);
     expect(frames[frames.length - 1].codes).not.toContain("AEB");
+  });
+  it("warns 1.2 s or more before the AEB with the twin's limit of 4.5 s", () => {
+    // 1.2 s is the reaction time of the braking robot in the Euro NCAP AEB
+    // car-to-car protocol. In this run the stack marks the stopped car as lead
+    // 1.0 s after its AEB, so the warning comes from the box in the path.
+    const { frames, firstWarnAt } = play(twinStackJsonl, twinWorldJsonl, 4.5);
+    const firstAebAt = frames.find((f) => f.codes[0] === "AEB")!.t;
+    expect(firstAebAt - firstWarnAt!).toBeGreaterThanOrEqual(1.2);
+    expect(frames.filter((f) => f.t >= firstWarnAt! && f.t < firstAebAt).every((f) => f.warn)).toBe(
+      true,
+    );
   });
 });

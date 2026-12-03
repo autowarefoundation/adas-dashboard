@@ -337,13 +337,17 @@ Two independent signals decide the state: whether the `stack` endpoint is alive,
 
 Alert: the `target` gets the red treatment (a red ring around the lead vehicle, a red trajectory, a red lane line). The pill at the top center shows `text` with `code` in small print. `critical` pulses the pill at 1 Hz. If the alert list becomes empty, the page holds the state for 500 ms and then clears it. A flickering alert therefore does not flicker on screen.
 
-Forward collision warning: the page computes its own time to collision (TTC) to the lead vehicle. TTC is the lead `distance_m` of the `stack` `objects` divided by the closing speed. The closing speed comes from the change of `distance_m` over the last second, on the `stack` clock. If `distance_m` jumps by more than 6 m, the page treats the new lead as stopped. Until a history builds up, it uses the ego `speed_mps` as the closing speed. If the TTC falls below `fcw_ttc_s` (section 7), the page adds the alert `Brake: vehicle ahead` with code `FCW`, `critical` and target `lead`. When the TTC rises 0.3 s above the threshold, the alert ends.
+Forward collision warning: the page computes its own time to collision (TTC) to the vehicle ahead. That vehicle is the object that the `stack` marks as `lead`. Without a lead, it is the nearest object in the path: an ego frame object whose side offset from the trajectory is less than 0.035 times its `x`. The range is the `x` of the rear of that object, and the closing speed is the slope of the range over the last second, on the `stack` clock. TTC is the range divided by the closing speed. Both values come from one box, so a scale error of the range cancels. A camera has such an error at long distance. The page does not use the lead `distance_m` here, because VisionPilot's fused distance follows a stopped car late. A map frame message has no ego position, so there the range is the lead `distance_m`.
 
-The page shows one `FCW` for its own warning and for the `FCW` that the stack sends. VisionPilot sets its `FCW` for a brake command from -3 to -5 m/s², so it is not an early warning. But it comes before the `AEB` of VisionPilot. It also comes when VisionPilot marks the lead late, and the page then has no `distance_m` for a TTC. A stack `AEB` shows over the `FCW` and does not pulse, because the car brakes by itself. `AEB` also turns the trajectory red.
+The closing speed needs five samples. A range step of more than 20 % is a different vehicle and starts a new history. If the vehicle is absent for up to 0.35 s, the page keeps the history and the warning. If the TTC is below `fcw_ttc_s` (section 7) for three frames in a row, the page adds the alert `Brake: vehicle ahead` with code `FCW`, `critical` and target `lead`. When the TTC rises 0.5 s above the threshold, the alert ends.
+
+These values come from recorded runs. On 26 stops of the digital twin for a stopped car at 20 m/s, a limit of 4.5 s gave the warning 1.3 to 4.3 s before the `AEB` of VisionPilot, and no warning in the rest of the 42 minutes. The braking robot of the Euro NCAP AEB car-to-car test protocol reacts 1.2 s after the warning. VisionPilot starts its `AEB` at a TTC of about 2.5 s, so 3.0 s gives less than 1.2 s there.
+
+The page shows one `FCW` for its own warning and for the `FCW` that the stack sends. VisionPilot sets its `FCW` for a brake command from -3 to -5 m/s², so it is not an early warning. But it comes before the `AEB` of VisionPilot. It also comes when no box is in the path, and the page then has no TTC. A stack `AEB` shows over the `FCW` and does not pulse, because the car brakes by itself. `AEB` also turns the trajectory red.
 
 The page holds the `AEB` until the car stands. VisionPilot sets its `AEB` for a brake command below -5 m/s², and that command gets weaker seconds before the stop. The hold ends when the ego `speed_mps` is 0.1 m/s or less. It also ends when the car is 1 m/s faster than its slowest speed since the `AEB`, and 20 s after the last stack `AEB`. If the car lost less than 2 m/s since the first `AEB`, the page does not hold the `AEB`. This is the case with a recorded clip, where the car does not react to the brake command. The page clears its warning and the hold in Stack lost, Takeover and Stopped.
 
-A TTC bar under the pill shows the TTC on a scale from 0 to 4 s. A marker and the value show the current TTC. The bar shows only while the pill shows the `FCW`. An `FCW` that has no TTC shows the bar with no marker. The part below `fcw_ttc_s` is amber and the rest is green. The bar hides during `AEB`: the car brakes then, and the TTC gets longer. The bar also hides in Stack lost, Takeover and Stopped.
+A TTC bar under the pill shows the TTC on a scale from 0 to 6 s. A marker and the value show the current TTC. The bar shows only while the pill shows the `FCW`. An `FCW` that has no TTC shows the bar with no marker. The part below `fcw_ttc_s` is amber and the rest is green. The bar hides during `AEB`: the car brakes then, and the TTC gets longer. The bar also hides in Stack lost, Takeover and Stopped.
 
 ![Takeover state](mockups/03-takeover.png)
 
@@ -398,7 +402,7 @@ Keyboard, plus the two camera buttons of section 6.1:
 
 URL query parameters override `config.json` key by key.
 
-`fcw_ttc_s` is the time to collision in seconds below which the page warns (section 6.3). Without the key, the page uses 3.0 s.
+`fcw_ttc_s` is the time to collision in seconds below which the page warns (section 6.3). Without the key, the page uses 3.0 s. Use 4.5 s for a stack that brakes as early as VisionPilot at 20 m/s.
 
 Both camera presets use a 45° vertical field of view.
 

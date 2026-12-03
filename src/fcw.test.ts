@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import {
   AEB_ALERT,
   AebHold,
+  aheadRange,
   Fcw,
   FCW_ALERT,
   FCW_DEFAULT_TTC_S,
-  leadDistance,
-  nextWarn,
+  pathLateral,
   withAebHold,
   withPageFcw,
 } from "./fcw";
@@ -17,7 +17,7 @@ const feed = (f: Fcw, ds: (number | null)[], ego: number, t0 = 1000) =>
 const n = <T>(k: number, g: (i: number) => T) => Array.from({ length: k }, (_, i) => g(i));
 
 describe("Fcw", () => {
-  it("measures the closing speed from the distance change", () => {
+  it("measures the closing speed from the range change", () => {
     const s = feed(
       new Fcw(),
       n(15, (i) => 40 - 0.65 * i),
@@ -26,13 +26,24 @@ describe("Fcw", () => {
     expect(s.at(-1)!.ttcS).toBeCloseTo((40 - 0.65 * 14) / 6.5, 1);
     expect(s.at(-1)!.warn).toBe(false);
   });
-  it("warns once the TTC falls below the threshold", () => {
+  it("warns after three frames below the threshold", () => {
     const s = feed(
       new Fcw(),
       n(40, (i) => 40 - 0.65 * i),
       12,
     );
-    expect(s.findIndex((x) => x.warn)).toBe(32); // 40 - 0.65 * 32 = 19.2 m, TTC 2.95 s
+    expect(s.findIndex((x) => x.ttcS !== null && x.ttcS < 3)).toBe(32); // 19.2 m, TTC 2.95 s
+    expect(s.findIndex((x) => x.warn)).toBe(34);
+  });
+  it("gives the same TTC when the range has a scale error", () => {
+    const d = n(15, (i) => 80 - 1.9 * i);
+    const a = feed(new Fcw(), d, 19).at(-1)!.ttcS!;
+    const b = feed(
+      new Fcw(),
+      d.map((x) => 1.4 * x),
+      19,
+    ).at(-1)!.ttcS!;
+    expect(b).toBeCloseTo(a, 5);
   });
   it("gives no warning during steady following with noise", () => {
     const s = feed(
@@ -40,7 +51,7 @@ describe("Fcw", () => {
       n(50, (i) => 28 + 0.3 * Math.sin(1.7 * i)),
       13.9,
     );
-    expect(s.every((x) => !x.warn && (x.ttcS === null || x.ttcS > 4))).toBe(true);
+    expect(s.every((x) => !x.warn)).toBe(true);
   });
   it("gives no TTC for an opening gap", () => {
     expect(
@@ -51,47 +62,46 @@ describe("Fcw", () => {
       ).every((x) => x.ttcS === null),
     ).toBe(true);
   });
-  it("treats the lead as stopped after a jump in distance", () => {
+  it("starts a new history after a jump of more than a quarter of the range", () => {
     const f = new Fcw();
     feed(
       f,
-      n(15, () => 28),
-      13.9,
+      n(15, (i) => 60 - 1.5 * i),
+      15,
     );
-    const s = f.update(2500, 35, 13.9);
-    expect(s.ttcS).toBeCloseTo(35 / 13.9, 2);
-    expect(s.warn).toBe(true);
+    // Another vehicle at 20 m. The step from 39 m is no closing speed.
+    const s = feed(
+      f,
+      n(6, () => 20),
+      15,
+      2500,
+    );
+    expect(s.every((x) => x.ttcS === null && !x.warn)).toBe(true);
   });
-  it("keeps the history over a short gap with no lead (short gap)", () => {
+  it("keeps the warning over a gap of three frames", () => {
     const f = new Fcw();
-    const s = feed(f, [...n(15, () => 28), null, null, 28, 28], 13.9);
-    expect(s.every((x) => !x.warn)).toBe(true);
+    const closing = n(40, (i) => 40 - 0.65 * i);
+    expect(feed(f, closing, 12).at(-1)!.warn).toBe(true);
+    const s = feed(f, [null, null, null, 13.4], 12, 5000);
+    expect(s.every((x) => x.warn)).toBe(true);
   });
-  it("waits for a history after the old one aged out (long gap)", () => {
-    const f = new Fcw();
-    const s = feed(f, [...n(15, () => 28), ...n(15, () => null), 28, 28, 28, 28], 13.9);
-    expect(s.every((x) => !x.warn)).toBe(true);
-    expect(s.at(-4)!.ttcS).toBeNull();
-  });
-  it("uses the stopped-lead fallback once per jump (gap after a jump)", () => {
+  it("ends the warning and the history after a longer gap", () => {
     const f = new Fcw();
     feed(
       f,
-      n(15, () => 28),
-      13.9,
+      n(40, (i) => 40 - 0.65 * i),
+      12,
     );
-    // The new lead moves at ego speed. It drops out for 0.9 s and comes back.
-    const s = feed(f, [...n(4, () => 35), ...n(9, () => null), ...n(3, () => 35)], 13.9, 2500);
-    expect(s.slice(2).every((x) => !x.warn)).toBe(true);
+    const s = feed(f, [...n(5, () => null), 12, 11.3, 10.7], 12, 5000);
+    expect(s.slice(4).every((x) => !x.warn && x.ttcS === null)).toBe(true);
   });
   it("gives no TTC below the ego speed floor", () => {
-    const f = new Fcw();
-    feed(
-      f,
-      n(5, () => 28),
+    const s = feed(
+      new Fcw(),
+      n(10, (i) => 28 - i),
       0.5,
     );
-    expect(f.update(1500, 35, 0.5).ttcS).toBeNull();
+    expect(s.every((x) => x.ttcS === null)).toBe(true);
   });
   it("starts over when time goes back (time going back)", () => {
     const f = new Fcw();
@@ -108,31 +118,42 @@ describe("Fcw", () => {
   });
 });
 
-describe("nextWarn", () => {
-  it("turns on below the threshold and off above threshold plus 0.3 s", () => {
-    expect(nextWarn(false, 2.9, 3)).toBe(true);
-    expect(nextWarn(false, 3.1, 3)).toBe(false);
-    expect(nextWarn(true, 3.2, 3)).toBe(true);
-    expect(nextWarn(true, 3.31, 3)).toBe(false);
-    expect(nextWarn(true, null, 3)).toBe(false);
+describe("aheadRange", () => {
+  const msg = (objects: object[], frame = "ego") => ({ type: "objects", frame, objects });
+  const car = (x: number, y: number, more: object = {}) => ({ x, y, length: 4.5, ...more });
+  it("returns the range to the rear of the lead object", () => {
+    expect(aheadRange(msg([car(20, 0), car(52.25, 0.4, { lead: true, distance_m: 31.5 })]))).toBe(
+      50,
+    );
+  });
+  it("takes the nearest object in the path when the stack marks no lead", () => {
+    // 3 m beside the path at 60 m is another lane. 2.7 m at 127 m is in the path.
+    expect(aheadRange(msg([car(60, 3), car(127.25, 2.7), car(140, -1)]))).toBe(125);
+    expect(aheadRange(msg([car(60, 3)]))).toBeNull();
+  });
+  it("measures the side offset from the path, not from the ego axis", () => {
+    const curve = pathLateral([
+      [10, 0.2],
+      [50, 5],
+    ]);
+    expect(aheadRange(msg([car(50, 5)]))).toBeNull();
+    expect(aheadRange(msg([car(50, 5)]), curve)).toBe(47.75);
+  });
+  it("uses distance_m of the lead in a map frame message", () => {
+    expect(aheadRange(msg([car(900, 40, { lead: true, distance_m: 31.5 })], "map"))).toBe(31.5);
+    expect(aheadRange(msg([car(900, 40)], "map"))).toBeNull();
   });
 });
 
-describe("leadDistance", () => {
-  const msg = (objects: object[]) => ({ type: "objects", objects });
-  it("returns distance_m of the lead object", () => {
-    expect(
-      leadDistance(
-        msg([
-          { id: 1, lead: false, distance_m: 9 },
-          { id: 2, lead: true, distance_m: 31.5 },
-        ]),
-      ),
-    ).toBe(31.5);
-  });
-  it("returns null without a lead or without distance_m", () => {
-    expect(leadDistance(msg([{ id: 1, lead: false }]))).toBeNull();
-    expect(leadDistance(msg([{ id: 2, lead: true, x: 30 }]))).toBeNull();
+describe("pathLateral", () => {
+  it("gives the path's y at x, and the last point's y past the end", () => {
+    const y = pathLateral([
+      [1, 0.1],
+      [2, 0.2],
+      [3, 0.4],
+    ]);
+    expect([y(0), y(2), y(2.5), y(80)]).toEqual([0.1, 0.2, 0.4, 0.4]);
+    expect(pathLateral([])(30)).toBe(0);
   });
 });
 
