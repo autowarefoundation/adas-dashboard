@@ -304,19 +304,19 @@ describe("AlertPill.setBanner", () => {
 
   it("hides the pill when the banner ends and no alert is held", () => {
     const { pill, el } = makePill();
-    pill.setBanner({ text: "Stopped by Safety Island", kind: "takeover" });
+    pill.setBanner({ text: "Emergency Stop by Safety Island", kind: "takeover" });
     expect(el.hidden).toBe(false);
     pill.setBanner(null);
     expect(el.hidden).toBe(true);
   });
 
-  it("does not pulse and applies the banner opacity", () => {
+  it("does not pulse, applies the banner opacity and shows no code", () => {
     const { pill, el, codeEl } = makePill();
     pill.setAlerts([crit]);
-    pill.setBanner({ text: "x", code: "SI_STOP", kind: "takeover", opacity: 0.4 });
+    pill.setBanner({ text: "x", kind: "takeover", opacity: 0.4 });
     pill.tick(0.25);
     expect(parseFloat(el.style.opacity)).toBeCloseTo(0.4, 5);
-    expect(codeEl.textContent).toBe("SI_STOP");
+    expect(codeEl.textContent).toBe("");
   });
 
   it("pulses the Stack lost banner like a critical alert, with no alert held", () => {

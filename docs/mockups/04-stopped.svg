@@ -23,6 +23,6 @@
   <rect x="42" y="226" width="60" height="6" rx="3" fill="#1e293b"/>
   <text x="18" y="254" fill="#fdba74" font-size="7">Safety Island · Cortex-R52 · holding</text>
   <rect x="140" y="12" width="200" height="24" rx="12" fill="#c2410c"/>
-  <text x="156" y="28" fill="#fff" font-size="10" font-weight="700">Stopped by Safety Island</text>
+  <text x="240" y="28" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">Emergency Stop by Safety Island</text>
   <rect x="3" y="3" width="474" height="264" fill="none" stroke="#fb923c" stroke-width="6"/>
 </svg>

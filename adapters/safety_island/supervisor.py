@@ -50,7 +50,7 @@ def messages(
         alert = {
             "code": "SI_STOP",
             "severity": "critical",
-            "text": f"{stack_name} lost. Safety Island stopping",
+            "text": f"{stack_name} lost. Emergency Stop by Safety Island",
         }
         out.append(
             {

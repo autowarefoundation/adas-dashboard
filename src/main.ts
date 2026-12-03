@@ -393,18 +393,14 @@ function animate() {
   if (state === "stack_lost") {
     banner = { text: `${roleName("stack") ?? "Stack"} lost`, kind: "lost" };
   } else if (state === "takeover") {
-    // The supervisor's own alert text, with the code in small print.
+    // The supervisor's own alert text. Its code is a machine name, so it stays hidden.
     const msg = latestByRole("supervisor", "alerts");
     const top = msg ? collectAlerts([msg])[0] : undefined;
-    banner = {
-      text: `⚠ ${top?.text ?? `${supervisorName} in control`}`,
-      code: top?.code,
-      kind: "takeover",
-    };
+    banner = { text: `⚠ ${top?.text ?? `${supervisorName} in control`}`, kind: "takeover" };
   } else if (state === "stopped" || (machine.releaseFade > 0 && state !== "alert")) {
     // Held until the stack reports active, then a 1 s fade back to Driving.
     const opacity = state === "stopped" ? 1 : machine.releaseFade;
-    banner = { text: `Stopped by ${supervisorName}`, kind: "takeover", opacity };
+    banner = { text: `Emergency Stop by ${supervisorName}`, kind: "takeover", opacity };
   }
   alertPill.setBanner(banner);
 

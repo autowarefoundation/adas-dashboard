@@ -22,7 +22,7 @@ def test_supervisor_step_carries_the_command_and_the_alert():
         {
             "code": "SI_STOP",
             "severity": "critical",
-            "text": "VisionPilot lost. Safety Island stopping",
+            "text": "VisionPilot lost. Emergency Stop by Safety Island",
         }
     ]
 
