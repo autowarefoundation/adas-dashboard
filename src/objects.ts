@@ -14,7 +14,7 @@ import bicycleUrl from "../assets/meshes/bicycle.glb?url";
 
 export type RawObject = {
   id: number;
-  class: string;
+  class?: string; // left out when the stack does not know the kind, as with a camera stack
   x: number;
   y: number;
   yaw: number;
@@ -35,6 +35,13 @@ const MESH_URLS: Record<string, string> = {
   cyclist: cyclistUrl,
   bicycle: bicycleUrl,
 };
+
+// The mesh for a class (design section 9). An object without a class is drawn as the sedan:
+// a camera stack such as VisionPilot sees vehicles but cannot tell their kind.
+export function meshName(cls: string | undefined, height: number, length: number): string {
+  if (!cls) return "car";
+  return cls === "car" && height / length > 0.36 ? "suv" : cls;
+}
 
 // GLBs are Z-up, +X-forward (trimesh export). Two-step fix:
 //   Rx(-π/2): Z-up → Y-up
@@ -163,9 +170,12 @@ export class ObjectManager {
     this.ready = true;
   }
 
-  private selectTemplate(cls: string, height: number, length: number): THREE.Group | null {
-    const key = cls === "car" && height / length > 0.36 ? "suv" : cls;
-    return this.templates.get(key) ?? null;
+  private selectTemplate(
+    cls: string | undefined,
+    height: number,
+    length: number,
+  ): THREE.Group | null {
+    return this.templates.get(meshName(cls, height, length)) ?? null;
   }
 
   private makeMaterial(color: number): THREE.MeshStandardMaterial {

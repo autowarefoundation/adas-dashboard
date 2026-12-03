@@ -105,7 +105,7 @@ The schema is versioned. JSON Schema files live in `schema/v1/`. The page reject
 }
 ```
 
-`objects` (role `stack`, every perception frame). `class` is a free string. The page has meshes for `car`, `suv`, `truck`, `bus`, `trailer`, `pedestrian`, `cyclist` and `bicycle`. Any other class is drawn as a box. `id` is stable across frames for the same object, so the page can interpolate motion and fade objects in and out. `lead` marks the closest object in the ego path. `predicted_paths?` is a list of point lists with a `confidence` each, reserved for stacks that predict motion. In schema 1 the page ignores it.
+`objects` (role `stack`, every perception frame). `class` is a free string. A stack that does not know the kind of an object leaves `class` out, as a camera stack does for a vehicle. The page has meshes for `car`, `suv`, `truck`, `bus`, `trailer`, `pedestrian`, `cyclist` and `bicycle`. An object without `class` is drawn with the `car` mesh, a sedan. Any other class is drawn as a box. `id` is stable across frames for the same object, so the page can interpolate motion and fade objects in and out. `lead` marks the closest object in the ego path. `predicted_paths?` is a list of point lists with a `confidence` each, reserved for stacks that predict motion. In schema 1 the page ignores it.
 
 ```json
 {
@@ -454,7 +454,7 @@ adas-dashboard/
 
 ## 9. Assets and licenses
 
-The vehicle meshes come from `autoware_perception_rviz_plugin/meshes/` in `autowarefoundation/autoware_rviz_plugins`: `car`, `suv`, `truck`, `bus`, `trailer`, `pedestrian`, `cyclist`, `bicycle` as COLLADA `.dae`. They are by Sebastian Preuße under CC BY-SA 4.0. Convert them to `.glb` with a script kept in `assets/meshes/` (Blender in background mode or `assimp`). Keep the original `LICENSE` file next to the output. Credit the author in `README.md`, and show the credit on the page in the Connecting state and in the light theme footer. The `-brake` and `-indicator` variants are not used. The rviz plugin picks `car` or `suv` from the height to length ratio. If `class` is `car` and `height / length > 0.36`, the page draws the `suv` mesh.
+The vehicle meshes come from `autoware_perception_rviz_plugin/meshes/` in `autowarefoundation/autoware_rviz_plugins`: `car`, `suv`, `truck`, `bus`, `trailer`, `pedestrian`, `cyclist`, `bicycle` as COLLADA `.dae`. They are by Sebastian Preuße under CC BY-SA 4.0. Convert them to `.glb` with a script kept in `assets/meshes/` (Blender in background mode or `assimp`). Keep the original `LICENSE` file next to the output. Credit the author in `README.md`, and show the credit on the page in the Connecting state and in the light theme footer. The `-brake` and `-indicator` variants are not used. The rviz plugin picks `car` or `suv` from the height to length ratio. If `class` is `car` and `height / length > 0.36`, the page draws the `suv` mesh. An object without `class` always gets the `car` mesh, whatever its size.
 
 Code is Apache-2.0. Recordings are CC0.
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import * as THREE from "three";
 import { egoToScene } from "./frames";
-import { ObjectManager, poseAt, retarget, type Motion, type RawObject } from "./objects";
+import { meshName, ObjectManager, poseAt, retarget, type Motion, type RawObject } from "./objects";
 
 // ---------------------------------------------------------------------------
 // egoToScene — pure function
@@ -248,5 +248,32 @@ describe("ObjectManager fade", () => {
 
     const tracked = (mgr as unknown as { tracked: Map<number, { opacity: number }> }).tracked;
     expect(tracked.get(1)!.opacity).toBeCloseTo(1, 1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// meshName — the class picks the mesh, and an object without a class is a sedan
+// ---------------------------------------------------------------------------
+
+describe("meshName", () => {
+  it("keeps the kind that the stack sends", () => {
+    for (const cls of ["truck", "bus", "trailer", "pedestrian", "cyclist", "bicycle"]) {
+      expect(meshName(cls, 1.5, 4.5)).toBe(cls);
+    }
+  });
+
+  it("picks the suv for a tall car, as the rviz plugin does", () => {
+    expect(meshName("car", 1.5, 4.5)).toBe("car");
+    expect(meshName("car", 1.8, 4.6)).toBe("suv");
+  });
+
+  // A camera stack such as VisionPilot cannot tell the kind of a vehicle.
+  it("draws an object without a class as the sedan, also when it is tall", () => {
+    expect(meshName(undefined, 1.5, 4.5)).toBe("car");
+    expect(meshName("", 3.2, 10)).toBe("car");
+  });
+
+  it("leaves an unknown kind to the box", () => {
+    expect(meshName("unknown", 1.5, 4.5)).toBe("unknown");
   });
 });
