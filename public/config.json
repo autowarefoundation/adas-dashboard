@@ -9,7 +9,7 @@
   "theme": "dark",
   "fcw_ttc_s": 3.0,
   "camera": {
-    "chase": { "pitch_deg": 25, "distance_m": 18, "lookahead_m": 12 },
+    "chase": { "pitch_deg": 22, "distance_m": 11, "lookahead_m": 24 },
     "high": { "pitch_deg": 50, "distance_m": 60, "lookahead_m": 30 }
   }
 }
