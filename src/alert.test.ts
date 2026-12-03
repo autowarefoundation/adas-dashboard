@@ -69,13 +69,24 @@ describe("AlertPill.setAlerts — activation", () => {
 // ---------------------------------------------------------------------------
 
 describe("AlertPill.setAlerts — hold and clear", () => {
-  it("clears after 500 ms hold when alert list becomes empty", () => {
+  const aeb: ActiveAlert = { code: "AEB", severity: "critical", text: "Emergency braking" };
+
+  it("clears 1.5 s after the alert list becomes empty", () => {
     const { pill, el } = makePill();
     pill.setAlerts([warn]);
-    pill.setAlerts([]); // triggers hold
-    pill.tick(0.25); // half of hold period
-    expect(el.hidden).toBe(false); // still visible during hold
-    pill.tick(0.26); // total > 0.5 s
+    pill.setAlerts([]); // the hold starts
+    pill.tick(1.4);
+    expect(el.hidden).toBe(false); // still visible during the hold
+    pill.tick(0.11); // total > 1.5 s
+    expect(el.hidden).toBe(true);
+  });
+
+  it("uses the hold time that it gets", () => {
+    const { pill, el } = makePill();
+    pill.holdS = 0.5;
+    pill.setAlerts([warn]);
+    pill.setAlerts([]);
+    pill.tick(0.51);
     expect(el.hidden).toBe(true);
   });
 
@@ -87,18 +98,45 @@ describe("AlertPill.setAlerts — hold and clear", () => {
     expect(el.hidden).toBe(true); // unchanged
   });
 
-  it("resumes active if a new alert arrives during hold", () => {
+  it("shows a higher alert at once, also during a hold", () => {
     const { pill, el } = makePill();
     pill.setAlerts([warn]);
     pill.setAlerts([]); // start hold
     pill.tick(0.1);
-    pill.setAlerts([crit]); // new alert arrives before hold ends
+    pill.setAlerts([crit]);
     expect(el.dataset.severity).toBe("critical");
-    expect(el.hidden).toBe(false);
-    // Now after 500 ms without alerts it should clear
+    pill.setAlerts([aeb, crit]);
+    expect(pill.held[0].code).toBe("AEB");
+    // Now after the hold without alerts it should clear
     pill.setAlerts([]);
-    pill.tick(0.51);
+    pill.tick(1.51);
     expect(el.hidden).toBe(true);
+  });
+
+  it("keeps the shown alert over a lower one until its hold ends", () => {
+    // VisionPilot on a clip: AEB for a few frames between its FCW frames.
+    const { pill, codeEl } = makePill();
+    pill.setAlerts([aeb, crit]);
+    pill.setAlerts([crit]);
+    pill.tick(1.4);
+    expect(codeEl.textContent).toBe("AEB");
+    pill.setAlerts([aeb, crit]); // the AEB comes back: the hold starts anew
+    pill.setAlerts([crit]);
+    pill.tick(1.4);
+    expect(codeEl.textContent).toBe("AEB");
+    pill.tick(0.11);
+    expect(codeEl.textContent).toBe("FCW"); // the FCW is still in the list
+  });
+
+  it("does not show a lower alert that ended during the hold", () => {
+    const { pill, el } = makePill();
+    pill.setAlerts([aeb, crit, warn]);
+    pill.setAlerts([crit, warn]);
+    pill.tick(0.5);
+    pill.setAlerts([]);
+    pill.tick(1.01); // 1.51 s after the AEB, 1.01 s after the others
+    expect(el.hidden).toBe(true);
+    expect(pill.held).toEqual([]);
   });
 });
 
@@ -117,7 +155,7 @@ describe("AlertPill.held and reset", () => {
     expect(pill.held.length).toBe(2);
   });
 
-  it("held returns held alerts while holding (500 ms hold not yet expired)", () => {
+  it("held returns the shown alert while holding", () => {
     const { pill } = makePill();
     pill.setAlerts([warn]);
     pill.setAlerts([]); // trigger hold
@@ -126,11 +164,18 @@ describe("AlertPill.held and reset", () => {
     expect(pill.held[0].code).toBe("LLDW");
   });
 
+  it("held returns the list and the shown alert that left it", () => {
+    const { pill } = makePill();
+    pill.setAlerts([crit]);
+    pill.setAlerts([warn]);
+    expect(pill.held.map((a) => a.code)).toEqual(["LLDW", "FCW"]);
+  });
+
   it("held returns empty after hold expires", () => {
     const { pill } = makePill();
     pill.setAlerts([warn]);
     pill.setAlerts([]);
-    pill.tick(0.51);
+    pill.tick(1.51);
     expect(pill.held).toEqual([]);
   });
 
@@ -174,6 +219,14 @@ describe("AlertPill.tick — critical pulse", () => {
       ),
     );
     expect(textEl.textContent).toBe("Emergency braking");
+  });
+
+  it("keeps the pulse of a critical alert during its hold", () => {
+    const { pill, el } = makePill();
+    pill.setAlerts([crit]);
+    pill.setAlerts([]);
+    pill.tick(0.75); // the pulse is at its lowest here
+    expect(parseFloat(el.style.opacity)).toBeCloseTo(0.3, 5);
   });
 
   it("warn alert holds opacity at 1.0 (no pulse)", () => {
@@ -275,7 +328,7 @@ describe("AlertPill.setBanner", () => {
     pill.setAlerts([warn]);
     pill.setBanner({ text: "x", kind: "lost" });
     pill.setAlerts([]);
-    pill.tick(0.51);
+    pill.tick(1.51);
     expect(pill.held).toEqual([]);
     expect(el.hidden).toBe(false); // the banner is still up
     pill.setBanner(null);

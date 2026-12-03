@@ -9,7 +9,7 @@ import cutWorldJsonl from "../recordings/ces2027-cut-out/world.jsonl?raw";
 import twinStackJsonl from "../recordings/twin-highway-stop/stack.jsonl?raw";
 import twinWorldJsonl from "../recordings/twin-highway-stop/world.jsonl?raw";
 import { setRoles, recordMessage, closeEndpoint, allByRole, hasRole, latestByRole } from "./state";
-import { collectAlerts } from "./alert";
+import { AlertPill, collectAlerts, type ActiveAlert } from "./alert";
 import { AebHold, Fcw, withAebHold, withPageFcw } from "./fcw";
 import { StateMachine, isGhost, readInputs, type PageState } from "./states";
 
@@ -62,7 +62,7 @@ function step(
   fcw: Fcw,
   hold: AebHold,
   t: number,
-): { state: PageState; codes: string[] } {
+): { state: PageState; alerts: ActiveAlert[] } {
   const stack = collectAlerts([
     ...allByRole("stack", "alerts"),
     ...allByRole("supervisor", "alerts"),
@@ -79,10 +79,17 @@ function step(
     fcw.reset();
     hold.reset();
   }
-  return { state, codes: alerts.map((a) => a.code) };
+  return { state, alerts };
 }
 
-type Frame = { t: number; state: PageState; warn: boolean; codes: string[]; egoMps: number };
+type Frame = {
+  t: number;
+  state: PageState;
+  warn: boolean;
+  alerts: ActiveAlert[];
+  codes: string[];
+  egoMps: number;
+};
 
 // Play both files to their end plus 2 s, one page frame at a time.
 function play(stack: string, world: string, fcwTtcS?: number) {
@@ -100,10 +107,11 @@ function play(stack: string, world: string, fcwTtcS?: number) {
   const end = events[events.length - 1].at + 2;
   for (let t = 0; t <= end; t += DT) {
     while (next < events.length && events[next].at <= t) deliver(m, fcw, events[next++]);
-    const { state, codes } = step(m, fcw, hold, t);
+    const { state, alerts } = step(m, fcw, hold, t);
     if (!firstAt.has(state)) firstAt.set(state, t);
     const ego = latestByRole("vehicle", "ego") as { speed_mps?: number } | undefined;
-    frames.push({ t, state, warn: fcw.state.warn, codes, egoMps: ego?.speed_mps ?? 0 });
+    const codes = alerts.map((a) => a.code);
+    frames.push({ t, state, warn: fcw.state.warn, alerts, codes, egoMps: ego?.speed_mps ?? 0 });
   }
   const firstWarnAt = frames.find((f) => f.warn)?.t;
   return { m, fcw, hold, firstAt, frames, firstWarnAt };
@@ -180,6 +188,21 @@ describe("replay of the twin stop", () => {
     expect(frames[stopped].t - frames[firstAeb].t).toBeGreaterThan(5);
     expect(frames.slice(firstAeb, stopped).every((f) => f.codes[0] === "AEB")).toBe(true);
     expect(frames[frames.length - 1].codes).not.toContain("AEB");
+  });
+  it("shows one FCW and then one AEB on the pill", () => {
+    // The alert hold must not change the order of this stop, and no state is a flicker.
+    const { frames } = play(twinStackJsonl, twinWorldJsonl);
+    const el = { hidden: true, dataset: {}, style: {} } as unknown as HTMLElement;
+    const codeEl = { textContent: "" } as HTMLElement;
+    const pill = new AlertPill(el, { textContent: "" } as HTMLElement, codeEl);
+    const shown: { code: string; t: number }[] = [];
+    for (const f of frames) {
+      pill.setAlerts(f.alerts);
+      pill.tick(DT);
+      const code = el.hidden ? "" : codeEl.textContent ?? "";
+      if (code !== shown.at(-1)?.code) shown.push({ code, t: f.t });
+    }
+    expect(shown.map((s) => s.code)).toEqual(["", "FCW", "AEB", ""]);
   });
   it("warns 1.2 s or more before the AEB with the twin's limit of 4.5 s", () => {
     // 1.2 s is the reaction time of the braking robot in the Euro NCAP AEB
