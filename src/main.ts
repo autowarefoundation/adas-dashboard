@@ -319,7 +319,7 @@ function animate() {
     const tm = rawTraj as unknown as TrajMsg;
     if (tm.t_ms !== lastTrajTms) {
       lastTrajTms = tm.t_ms;
-      trajectory.setMsg(tm.pts, tm.width_m, tm.frame);
+      trajectory.setMsg(tm.pts, tm.width_m, tm.frame, tm.t_ms);
       trajUpdated = true;
     }
   }

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import * as THREE from "three";
-import { TrajectoryRibbon } from "./trajectory";
+import { TrajectoryRibbon, follow } from "./trajectory";
 
 function makeScene() {
   return new THREE.Scene();
@@ -378,5 +378,81 @@ describe("TrajectoryRibbon — a path in the ego frame starts at the ego", () =>
     const scene = build(ahead, "map");
     expect(positions(scene).length).toBe(32 * 6);
     expect(center(scene, 0)[1]).toBeCloseTo(1.2, 5);
+  });
+});
+
+describe("TrajectoryRibbon — time filter of an ego-frame path", () => {
+  // Ribbon center (scene x = ego left) at point i.
+  const centerY = (scene: THREE.Scene, i: number) => {
+    const a = (ribbonMesh(scene)!.geometry.attributes.position as THREE.BufferAttribute)
+      .array as Float32Array;
+    return (a[i * 6] + a[i * 6 + 3]) / 2;
+  };
+  // A straight path from the car to n - 1 m, y m to the left.
+  const line = (y: number, n = 40) =>
+    Array.from({ length: n }, (_, i) => [i, y] as [number, number]);
+  const show = (ribbon: TrajectoryRibbon, pts: [number, number][], tMs: number) => {
+    ribbon.setMsg(pts, 2.0, "ego", tMs);
+    ribbon.rebuild(0, 0, 0);
+  };
+
+  it("moves a part of the way to a path that jumps, and arrives within 2 s", () => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    show(ribbon, line(0), 1000);
+    show(ribbon, line(1), 1100);
+    // One frame of 0.1 s with a time constant of 0.4 s: 1 - exp(-0.25) = 0.22 of the jump.
+    expect(centerY(scene, 20)).toBeCloseTo(0.221, 2);
+    for (let t = 1200; t <= 3100; t += 100) show(ribbon, line(1), t);
+    expect(centerY(scene, 20)).toBeGreaterThan(0.99);
+  });
+
+  it("calms a path that flips between two places in each frame", () => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    let last = 0;
+    let maxStep = 0;
+    for (let k = 0; k < 40; k++) {
+      show(ribbon, line(k % 2 ? -1.3 : 0.2), 1000 + 100 * k);
+      if (k > 20) maxStep = Math.max(maxStep, Math.abs(centerY(scene, 20) - last));
+      last = centerY(scene, 20);
+    }
+    expect(maxStep).toBeLessThan(0.4); // sent: 1.5 m per frame
+  });
+
+  it("takes the new path at once after a pause of the feed", () => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    show(ribbon, line(0), 1000);
+    show(ribbon, line(1), 2500);
+    expect(centerY(scene, 20)).toBeCloseTo(1, 5);
+  });
+
+  it("has no step where the last path ended, and its far end moves a part of the way", () => {
+    // From a path of 19 m at y = 0 to a path of 39 m at y = 1, with k = 0.25.
+    const out = follow(line(0, 20), line(1, 40), 0.25);
+    expect(out[out.length - 1][0]).toBeCloseTo(24, 5); // 19 m + a quarter of 20 m
+    for (const [, y] of out) expect(y).toBeCloseTo(0.25, 5); // one offset over the whole length
+  });
+
+  it("keeps the far part of the last path when the next one is shorter", () => {
+    // From 39 m at y = 0 to 19 m at y = 1: the end moves in by a quarter of 20 m.
+    const out = follow(line(0, 40), line(1, 20), 0.25);
+    expect(out[out.length - 1][0]).toBeCloseTo(34, 5);
+    for (const [, y] of out) expect(y).toBeCloseTo(0.25, 5);
+    for (let i = 1; i < out.length; i++) expect(out[i][0]).toBeGreaterThan(out[i - 1][0]);
+  });
+
+  it("leaves a path in the map frame and a message without time as sent", () => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    ribbon.setMsg(line(0), 2.0, "map", 1000);
+    ribbon.setMsg(line(1), 2.0, "map", 1100);
+    ribbon.rebuild(0, 0, 0);
+    expect(centerY(scene, 20)).toBeCloseTo(1, 5);
+    ribbon.setMsg(line(0), 2.0, "ego");
+    ribbon.setMsg(line(1), 2.0, "ego");
+    ribbon.rebuild(0, 0, 0);
+    expect(centerY(scene, 20)).toBeCloseTo(1, 5);
   });
 });
