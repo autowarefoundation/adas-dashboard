@@ -221,3 +221,39 @@ describe("TrajectoryRibbon — alert", () => {
     expect(mat.color.getHex()).toBe(0x22c55e);
   });
 });
+
+describe("TrajectoryRibbon — a message without points", () => {
+  const straight: [number, number][] = [
+    [0, 0],
+    [10, 0],
+  ];
+
+  it("keeps the last ribbon for 0.5 s, then lets go of it", () => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    ribbon.setMsg(straight, 2.0, "ego");
+    ribbon.rebuild(0, 0, 0);
+    ribbon.setMsg([], 2.0, "ego");
+    ribbon.rebuild(0, 0, 0);
+    ribbon.tick(0.4);
+    expect(ribbonMesh(scene)!.visible).toBe(true);
+    ribbon.tick(0.2);
+    expect(ribbonMesh(scene)!.visible).toBe(false);
+  });
+
+  it("keeps the ribbon when points come back within the hold", () => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    ribbon.setMsg(straight, 2.0, "ego");
+    ribbon.rebuild(0, 0, 0);
+    for (let i = 0; i < 5; i++) {
+      ribbon.setMsg([], 2.0, "ego"); // every other frame has no fit
+      ribbon.tick(0.1);
+      ribbon.setMsg(straight, 2.0, "ego");
+      ribbon.rebuild(0, 0, 0);
+      ribbon.tick(0.1);
+    }
+    ribbon.tick(0.45);
+    expect(ribbonMesh(scene)!.visible).toBe(true);
+  });
+});
