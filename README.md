@@ -14,7 +14,7 @@ The Autoware Foundation and MulticoreWare develop the dashboard together. Multic
 - The planned trajectory as a green ribbon, the lane lines that the stack perceives, and the lane lines of the map.
 - The ego vehicle with its speed, the speed limit, the gap to the lead vehicle, the steering and the pedal.
 - Alerts at their cause: a red ring on the lead vehicle, a red trajectory or a red lane line, with a short text at the top.
-- A warning before automatic emergency braking (AEB). The page computes the time to collision (TTC) to the lead vehicle and warns below 3 s.
+- A warning before automatic emergency braking (AEB). The page computes the time to collision (TTC) to the vehicle ahead and warns below 3 s.
 - Who controls the car: the stack, a supervisor such as a Safety Island or an Autoware minimal risk maneuver (MRM), or the driver.
 - A camera picture in a small window at the top right.
 
