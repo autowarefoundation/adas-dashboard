@@ -218,6 +218,8 @@ function animate() {
     egoNow?.speed_mps ?? 0,
   );
   alertPill.setAlerts(withAebHold(withPageFcw(stackAlerts, fcw.state.warn), aebHeld));
+  // The pill ends a hold here, before the targets take their colors from its list.
+  alertPill.tick(dt);
 
   // --- page state (design section 6.3) ---
   const state = machine.update(readInputs(alertPill.held.length > 0), dt);
@@ -415,7 +417,6 @@ function animate() {
   objManager.tick(dt, egoSceneX, egoSceneZ, egoRawYaw);
   laneManager.tick(dt);
   trajectory.tick(dt);
-  alertPill.tick(dt);
   renderer.render(scene, camera);
 
   // Lead distance label: an HTML element at a fixed screen size, placed after

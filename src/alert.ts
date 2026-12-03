@@ -46,8 +46,7 @@ export type Banner = { text: string; code?: string; kind: "lost" | "takeover"; o
 export const ALERT_DEFAULT_HOLD_S = 1.5;
 
 // The AEB over the other critical alerts over the warn alerts.
-const rank = (a: ActiveAlert): number =>
-  a.code === "AEB" ? 2 : a.severity === "critical" ? 1 : 0;
+const rank = (a: ActiveAlert): number => (a.code === "AEB" ? 2 : a.severity === "critical" ? 1 : 0);
 
 // The pill shows one alert. That alert stays for holdS after its last frame, and
 // only a higher alert replaces it before that (design section 6.3). A stack that

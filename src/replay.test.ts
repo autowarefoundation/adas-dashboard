@@ -199,7 +199,7 @@ describe("replay of the twin stop", () => {
     for (const f of frames) {
       pill.setAlerts(f.alerts);
       pill.tick(DT);
-      const code = el.hidden ? "" : (codeEl.textContent ?? "");
+      const code = el.hidden ? "" : codeEl.textContent ?? "";
       if (code !== shown.at(-1)?.code) shown.push({ code, t: f.t });
     }
     expect(shown.map((s) => s.code)).toEqual(["", "FCW", "AEB", ""]);
