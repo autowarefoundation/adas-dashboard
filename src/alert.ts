@@ -13,7 +13,7 @@ type RawAlertEntry = { code: string; severity: string; text: string; target?: st
 
 // Lane departure (design section 6.3). VisionPilot sends its warning at severity
 // info with target trajectory, from the time when the page had no place for it.
-// The page shows these codes as warn, on the lane side.
+// The page shows both codes as warn LDW, on the lane side.
 const LDW_TARGET = new Map([
   ["LLDW", "lane_left"],
   ["RLDW", "lane_right"],
@@ -26,7 +26,9 @@ export function collectAlerts(msgs: Record<string, unknown>[], ldw = true): Acti
     .flatMap((m) => (m.alerts as RawAlertEntry[] | undefined) ?? [])
     .map((a) => {
       const target = ldw ? LDW_TARGET.get(a.code) : undefined;
-      return target ? { ...a, severity: a.severity === "info" ? "warn" : a.severity, target } : a;
+      return target
+        ? { ...a, code: "LDW", severity: a.severity === "info" ? "warn" : a.severity, target }
+        : a;
     })
     .filter((a) => a.severity === "warn" || a.severity === "critical")
     .map((a) => ({

@@ -337,7 +337,7 @@ Two independent signals decide the state: whether the `stack` endpoint is alive,
 
 Alert: the `target` gets the red treatment (a red ring around the lead vehicle, a red trajectory, a red lane line). The pill at the top center shows `text` with `code` in small print. `critical` pulses the pill at 1 Hz. If the alert list becomes empty, the page holds the state for 500 ms and then clears it. A flickering alert therefore does not flicker on screen.
 
-Lane departure: an alert with code `LLDW` or `RLDW` is a lane departure warning to the left or to the right. The page shows it also at severity `info`, as `warn` with target `lane_left` or `lane_right`. VisionPilot sends it at `info` with target `trajectory`. The lane line of that side turns red. A stack that sends no `lanes` has no such line, so the page draws a red line 0.3 m wide on that edge of the trajectory ribbon. `ldw` (section 7) hides these warnings.
+Lane departure: an alert with code `LLDW` or `RLDW` is a lane departure warning to the left or to the right. The page shows it also at severity `info`, as `warn` with the code `LDW` for both sides and target `lane_left` or `lane_right`. VisionPilot sends it at `info` with target `trajectory`. The lane line of that side turns red. A stack that sends no `lanes` has no such line, so the page draws a red line 0.3 m wide on that edge of the trajectory ribbon. `ldw` (section 7) hides these warnings.
 
 Trajectory hold: a `trajectory` with no points keeps the last ribbon for 500 ms. VisionPilot sends no points for a frame whose path fit is not good, and one such frame must not make the ribbon blink.
 
