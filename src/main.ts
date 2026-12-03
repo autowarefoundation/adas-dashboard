@@ -27,6 +27,7 @@ import { LaneManager, type RawLane } from "./lanes";
 import { TrajectoryRibbon } from "./trajectory";
 import { StateMachine, isGhost, readInputs, type PageState } from "./states";
 import { CameraPip } from "./pip";
+import { BrakeLamp, HazardLamp, createEgoLamps } from "./lamps";
 import { bindKeys, toggleFullscreen } from "./keys";
 import { applyTheme, type Theme } from "./theme";
 import { DASH_M, GAP_M, LINE_WIDTH_M, palette } from "./style";
@@ -94,6 +95,10 @@ const alertPill = new AlertPill();
 const fcw = new Fcw();
 const aebHold = new AebHold();
 const sceneCut = new SceneCut();
+const brakeLamp = new BrakeLamp();
+const hazardLamp = new HazardLamp();
+const egoLamps = createEgoLamps();
+scene.add(egoLamps.group);
 const ttcBar = new TtcBar();
 const machine = new StateMachine();
 const pip = new CameraPip();
@@ -236,6 +241,17 @@ function animate() {
   // --- page state (design section 6.3) ---
   const state = machine.update(readInputs(alertPill.held.length > 0), dt);
   const takeoverLook = state === "takeover" || state === "stopped";
+
+  // --- lamps of the ego model (design section 6.5) ---
+  if (muted || !egoNow) {
+    brakeLamp.reset();
+    hazardLamp.reset();
+    egoLamps.show(false, false, now);
+  } else {
+    const v = egoNow.speed_mps;
+    const emergency = takeoverLook || stackAlerts.some((a) => a.code === "AEB");
+    egoLamps.show(hazardLamp.update(emergency, v), brakeLamp.update(egoNow.t_ms ?? 0, v), now);
+  }
 
   // Stack lost, Takeover and Stopped: the stack layers fade to ghosts and hold.
   // They come back with the first stack message after the state ends.
@@ -440,6 +456,8 @@ function animate() {
   objManager.tick(dt, egoSceneX, egoSceneZ, egoRawYaw);
   laneManager.tick(dt);
   trajectory.tick(dt);
+  egoLamps.group.position.set(egoMesh.position.x, 0, egoMesh.position.z);
+  egoLamps.group.rotation.y = egoMesh.rotation.y;
   renderer.render(scene, camera);
 
   // Lead distance label: an HTML element at a fixed screen size, placed after
