@@ -257,3 +257,61 @@ describe("TrajectoryRibbon — a message without points", () => {
     expect(ribbonMesh(scene)!.visible).toBe(true);
   });
 });
+
+describe("TrajectoryRibbon — lane departure edge", () => {
+  const meshes = (scene: THREE.Scene) =>
+    scene.children.filter((c) => c instanceof THREE.Mesh) as THREE.Mesh[];
+  const positions = (m: THREE.Mesh) =>
+    (m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array;
+
+  it("draws a red line 0.3 m wide on the named edge of the ribbon", () => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    // Straight ahead and 2 m wide: the left edge is at ego y = +1 m, which is scene x = +1.
+    ribbon.setMsg(
+      [
+        [0, 0],
+        [10, 0],
+        [20, 0],
+      ],
+      2.0,
+      "ego",
+    );
+    for (const [side, x] of [
+      ["left", 1],
+      ["right", -1],
+    ] as const) {
+      ribbon.setEdgeAlert(side);
+      ribbon.rebuild(0, 0, 0);
+      const edge = meshes(scene)[1];
+      expect(edge.visible).toBe(true);
+      expect((edge.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0xb91c1c);
+      const e = positions(edge);
+      for (let i = 0; i < 3; i++) {
+        const xs = [e[i * 6], e[i * 6 + 3]].sort((a, b) => a - b);
+        expect(xs[0]).toBeCloseTo(x - 0.15, 5);
+        expect(xs[1]).toBeCloseTo(x + 0.15, 5);
+        expect(e[i * 6 + 2]).toBeCloseTo(10 * i, 5); // scene z is ego x
+      }
+    }
+  });
+
+  it("hides the line without a lane departure", () => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    ribbon.setMsg(
+      [
+        [0, 0],
+        [10, 0],
+      ],
+      2.0,
+      "ego",
+    );
+    ribbon.rebuild(0, 0, 0);
+    expect(meshes(scene)[1].visible).toBe(false);
+    ribbon.setEdgeAlert("left");
+    ribbon.rebuild(0, 0, 0);
+    ribbon.setEdgeAlert(null);
+    expect(meshes(scene)[1].visible).toBe(false);
+  });
+});

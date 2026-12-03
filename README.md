@@ -15,6 +15,7 @@ The Autoware Foundation and MulticoreWare develop the dashboard together. Multic
 - The ego vehicle with its speed, the speed limit, the gap to the lead vehicle, the steering and the pedal.
 - Alerts at their cause: a red ring on the lead vehicle, a red trajectory or a red lane line, with a short text at the top.
 - A warning before automatic emergency braking (AEB). The page computes the time to collision (TTC) to the vehicle ahead and warns below 3 s.
+- The lane departure warning of the stack: a red line on that side of the lane or of the trajectory.
 - Who controls the car: the stack, a supervisor such as a Safety Island or an Autoware minimal risk maneuver (MRM), or the driver.
 - A camera picture in a small window at the top right.
 
@@ -165,7 +166,7 @@ For a ROS 2 stack, start from the Autoware adapter in [adapters/autoware/](adapt
 
 Do not serve the page on port 8000 of a CARLA host, because the CARLA Traffic Manager uses that port.
 
-The page reads `config.json` next to `index.html`. The default file points at the ports 8090, 8091 and 8092. Query parameters override it key by key: `?stack=ws://...` sets an endpoint, `?units=km/h` and `?theme=light` set those keys, and `?camera.chase.pitch_deg=30` sets one camera preset value. `fcw_ttc_s` sets the TTC below which the page warns, 3.0 s by default. Point `camera_url` at any URL. Its default is a `web_video_server` stream of the CARLA camera on port 8080. Without that server, the camera window shows "camera lost".
+The page reads `config.json` next to `index.html`. The default file points at the ports 8090, 8091 and 8092. Query parameters override it key by key: `?stack=ws://...` sets an endpoint, `?units=km/h` and `?theme=light` set those keys, and `?camera.chase.pitch_deg=30` sets one camera preset value. `fcw_ttc_s` sets the TTC below which the page warns, 3.0 s by default. `ldw=0` hides the lane departure warnings. Point `camera_url` at any URL. Its default is a `web_video_server` stream of the CARLA camera on port 8080. Without that server, the camera window shows "camera lost".
 
 The operator keys are:
 

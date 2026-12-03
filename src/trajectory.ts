@@ -10,6 +10,7 @@ const GHOST_OPACITY = 0.08;
 // A message without points keeps the last ribbon this long, like the alert
 // hold: a stack sends no points for a frame whose path fit is not good.
 const HOLD_S = 0.5;
+const EDGE_HALF_WIDTH_M = 0.15; // the lane departure line on the edge of the ribbon
 
 export class TrajectoryRibbon {
   private scene: THREE.Scene;
@@ -22,6 +23,9 @@ export class TrajectoryRibbon {
   private vertexCapacity = 0;
   private lost = false;
   private emptyS: number | null = null; // time without points, null while the stack sends some
+  private edgeMesh: THREE.Mesh | null = null;
+  private edgeMat: THREE.MeshBasicMaterial;
+  private edgeSide: "left" | "right" | null = null;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -32,6 +36,7 @@ export class TrajectoryRibbon {
       transparent: true,
       opacity: OPACITY,
     });
+    this.edgeMat = new THREE.MeshBasicMaterial({ color: palette.alert, side: THREE.DoubleSide });
   }
 
   setMsg(pts: [number, number][], widthM: number | undefined, frame: "ego" | "map"): void {
@@ -57,6 +62,14 @@ export class TrajectoryRibbon {
     this.mat.color.setHex(isAlert ? palette.alert : palette.traj);
   }
 
+  // Lane departure (design §6.3): a red line on that edge of the ribbon, which
+  // stands for the lane line of a stack that sends no lanes. The next rebuild draws it.
+  setEdgeAlert(side: "left" | "right" | null): void {
+    this.edgeSide = side;
+    this.edgeMat.color.setHex(palette.alert);
+    if (!side && this.edgeMesh) this.edgeMesh.visible = false;
+  }
+
   // Start the fade to ghost opacity (design §6.3 Stack lost). tick() runs it.
   stackLost(): void {
     this.lost = true;
@@ -67,6 +80,7 @@ export class TrajectoryRibbon {
       this.emptyS = null;
       this.rawPts = [];
       if (this.mesh) this.mesh.visible = false;
+      if (this.edgeMesh) this.edgeMesh.visible = false;
     }
     if (this.lost && this.mat.opacity > GHOST_OPACITY) {
       const step = ((OPACITY - GHOST_OPACITY) * dt) / STACK_LOST_FADE_S;
@@ -80,6 +94,7 @@ export class TrajectoryRibbon {
     const pts = this.rawPts;
     if (pts.length < 2) {
       if (this.mesh) this.mesh.visible = false;
+      if (this.edgeMesh) this.edgeMesh.visible = false;
       return;
     }
 
@@ -95,7 +110,12 @@ export class TrajectoryRibbon {
       this.geom = new THREE.BufferGeometry();
       this.mesh = new THREE.Mesh(this.geom, this.mat);
       this.scene.add(this.mesh);
+      // The edge line is a strip along the same points, so it shares the index.
+      this.edgeMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.edgeMat);
+      this.edgeMesh.visible = false;
+      this.scene.add(this.edgeMesh);
     }
+    const edgeGeom = this.edgeMesh!.geometry;
 
     // Reallocate buffers only when ribbon length changes (avoids GPU realloc each frame).
     if (this.vertexCapacity !== n) {
@@ -120,10 +140,22 @@ export class TrajectoryRibbon {
         idx[b + 5] = ln;
       }
       this.geom.setIndex(new THREE.BufferAttribute(idx, 1));
+      edgeGeom.setAttribute(
+        "position",
+        new THREE.BufferAttribute(new Float32Array(vertCount * 3), 3),
+      );
+      edgeGeom.setIndex(this.geom.index);
     }
 
     const posAttr = this.geom.attributes.position as THREE.BufferAttribute;
     const arr = posAttr.array as Float32Array;
+    const edgeAttr = edgeGeom.attributes.position as THREE.BufferAttribute;
+    const edge = edgeAttr.array as Float32Array;
+    // Offset of the edge line's two sides from the path along (px, pz), which
+    // points to the right of the path: scene x is ego left (frames.ts).
+    const side = this.edgeSide === "left" ? -1 : 1;
+    const e0 = side * hw + EDGE_HALF_WIDTH_M;
+    const e1 = side * hw - EDGE_HALF_WIDTH_M;
 
     for (let i = 0; i < n; i++) {
       // Direction at this point: centered difference for interior, forward/back for ends.
@@ -141,32 +173,47 @@ export class TrajectoryRibbon {
       const len = Math.sqrt(dx * dx + dz * dz) || 1;
       dx /= len;
       dz /= len;
-      // Perpendicular in the xz plane (90° CCW: left side of forward direction).
+      // Perpendicular in the xz plane, to the right of the forward direction.
       const px = -dz;
       const pz = dx;
 
       const base = i * 6;
-      // Left edge vertex.
+      // Right edge vertex.
       arr[base] = sp[i].x + hw * px;
       arr[base + 1] = TRAJ_Y;
       arr[base + 2] = sp[i].z + hw * pz;
-      // Right edge vertex.
+      // Left edge vertex.
       arr[base + 3] = sp[i].x - hw * px;
       arr[base + 4] = TRAJ_Y;
       arr[base + 5] = sp[i].z - hw * pz;
+      if (this.edgeSide) {
+        edge[base] = sp[i].x + e0 * px;
+        edge[base + 1] = TRAJ_Y + 0.01;
+        edge[base + 2] = sp[i].z + e0 * pz;
+        edge[base + 3] = sp[i].x + e1 * px;
+        edge[base + 4] = TRAJ_Y + 0.01;
+        edge[base + 5] = sp[i].z + e1 * pz;
+      }
     }
 
     posAttr.needsUpdate = true;
     this.geom.computeBoundingSphere();
     this.mesh!.visible = true;
+    this.edgeMesh!.visible = this.edgeSide !== null;
+    if (this.edgeSide) {
+      edgeAttr.needsUpdate = true;
+      edgeGeom.computeBoundingSphere();
+    }
   }
 
   clear(): void {
     if (this.mesh) {
-      this.scene.remove(this.mesh);
+      this.scene.remove(this.mesh, this.edgeMesh!);
       this.geom?.dispose();
+      this.edgeMesh!.geometry.dispose();
       this.mesh = null;
       this.geom = null;
+      this.edgeMesh = null;
     }
     this.vertexCapacity = 0;
     this.rawPts = [];

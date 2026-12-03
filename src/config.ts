@@ -7,6 +7,7 @@ export type Config = {
   theme: "dark" | "light";
   camera: { chase: CameraPreset; high: CameraPreset };
   fcw_ttc_s?: number; // the page warns below this time to collision
+  ldw?: boolean; // false hides the stack's lane departure warnings
 };
 
 const SCALAR_KEYS = ["camera_url", "units", "theme"] as const;
@@ -37,6 +38,8 @@ export function loadConfig(query: URLSearchParams, fileConfig: Config): Config {
       const n = Number(v);
       if (v.trim() === "" || !Number.isFinite(n) || n <= 0) continue;
       c.fcw_ttc_s = n;
+    } else if (k === "ldw") {
+      if (v === "0" || v === "1") c.ldw = v === "1";
     } else if (preset) {
       const n = Number(v);
       if (v.trim() === "" || !Number.isFinite(n)) continue;

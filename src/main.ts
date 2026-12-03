@@ -187,6 +187,7 @@ let lastLanesTms: number | undefined;
 let lastTrajTms: number | undefined;
 let lastTime: number | null = null;
 let units: "mph" | "km/h" = "km/h";
+let ldw = true;
 let wasGhost = false;
 let lastStatusText = "";
 
@@ -206,10 +207,10 @@ function animate() {
   // --- alerts: union across all stack/supervisor endpoints, with one FCW for the
   //     page's own warning and the stack's, and the AEB held until the stop
   //     (design section 6.3) ---
-  const stackAlerts = collectAlerts([
-    ...allByRole("stack", "alerts"),
-    ...allByRole("supervisor", "alerts"),
-  ]);
+  const stackAlerts = collectAlerts(
+    [...allByRole("stack", "alerts"), ...allByRole("supervisor", "alerts")],
+    ldw,
+  );
   const egoNow = latestByRole("vehicle", "ego") as EgoMsg | undefined;
   const aebHeld = aebHold.update(
     now,
@@ -331,7 +332,9 @@ function animate() {
   const targets = new Set(alertPill.held.map((a) => a.target).filter(Boolean) as string[]);
   objManager.setLeadAlert(targets.has("lead"));
   trajectory.setAlert(targets.has("trajectory") || alertPill.held.some((a) => a.code === "AEB"));
-  laneManager.setAlertKinds(["left", "right"].filter((kind) => targets.has(`lane_${kind}`)));
+  const departure = ["left", "right"].filter((kind) => targets.has(`lane_${kind}`));
+  laneManager.setAlertKinds(departure);
+  trajectory.setEdgeAlert((departure[0] as "left" | "right" | undefined) ?? null);
 
   // --- who has control (Takeover and Stopped) ---
   const control = newestOfType("control") as ControlMsg | undefined;
@@ -438,6 +441,7 @@ fetchConfig()
     setTheme(c.theme);
     pip.start(c.camera_url);
     fcw.thresholdS = c.fcw_ttc_s ?? FCW_DEFAULT_TTC_S;
+    ldw = c.ldw ?? true;
 
     cameraController = createCameraController(camera, c.camera);
 
