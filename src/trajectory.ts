@@ -11,6 +11,25 @@ const GHOST_OPACITY = 0.08;
 // hold: a stack sends no points for a frame whose path fit is not good.
 const HOLD_S = 0.5;
 const EDGE_HALF_WIDTH_M = 0.15; // the lane departure line on the edge of the ribbon
+// A path in the ego frame starts at the ego. A stack can send its path from the
+// nearest point that it saw (VisionPilot: the first waypoint, about 9 m ahead).
+// The page then draws the way from the car to that point. A first point that is
+// farther than this is no path from the car, and the ribbon stays as sent.
+const LEAD_IN_MAX_M = 20;
+
+// The points from the car to the first point of the path, one per meter: a
+// cubic that leaves the car straight ahead and meets the path with its heading.
+export function leadIn(pts: [number, number][]): [number, number][] {
+  const [x1, y1] = pts[0];
+  if (x1 < 1 || x1 > LEAD_IN_MAX_M) return [];
+  const slope = (pts[1][1] - y1) / (pts[1][0] - x1 || 1);
+  const out: [number, number][] = [];
+  for (let x = 0; x < x1 - 0.5; x++) {
+    const t = x / x1;
+    out.push([x, t * t * (3 - 2 * t) * y1 + t * t * (t - 1) * x1 * slope]);
+  }
+  return out;
+}
 
 export class TrajectoryRibbon {
   private scene: THREE.Scene;
@@ -99,7 +118,9 @@ export class TrajectoryRibbon {
     }
 
     // Convert raw points to scene space.
-    const sp = pts.map(([lx, ly]) => toScene(this.frame, lx, ly, egoSceneX, egoSceneZ, egoYaw));
+    const sp = (this.frame === "ego" ? leadIn(pts).concat(pts) : pts).map(([lx, ly]) =>
+      toScene(this.frame, lx, ly, egoSceneX, egoSceneZ, egoYaw),
+    );
 
     const n = sp.length;
     const hw = this.rawWidthM / 2;

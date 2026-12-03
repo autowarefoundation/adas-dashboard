@@ -315,3 +315,68 @@ describe("TrajectoryRibbon — lane departure edge", () => {
     expect(meshes(scene)[1].visible).toBe(false);
   });
 });
+
+describe("TrajectoryRibbon — a path in the ego frame starts at the ego", () => {
+  const positions = (scene: THREE.Scene) =>
+    (ribbonMesh(scene)!.geometry.attributes.position as THREE.BufferAttribute)
+      .array as Float32Array;
+  // Ribbon center at point i as [ego x, ego y]: scene z is ego x, scene x is ego y.
+  const center = (scene: THREE.Scene, i: number) => {
+    const a = positions(scene);
+    return [(a[i * 6 + 2] + a[i * 6 + 5]) / 2, (a[i * 6] + a[i * 6 + 3]) / 2];
+  };
+  const build = (pts: [number, number][], frame: "ego" | "map" = "ego") => {
+    const scene = makeScene();
+    const ribbon = new TrajectoryRibbon(scene);
+    ribbon.setMsg(pts, 2.0, frame);
+    ribbon.rebuild(0, 0, 0);
+    return scene;
+  };
+  // A path from the nearest waypoint at 9 m, 1.2 m to the left of the car, to 40 m.
+  const ahead = Array.from({ length: 32 }, (_, i) => [i + 9, 1.2] as [number, number]);
+
+  it("draws the way from the car to a path that starts ahead and beside it", () => {
+    const scene = build(ahead);
+    expect(positions(scene).length).toBe((9 + 32) * 6); // one point per meter from the car
+    expect(center(scene, 0)[0]).toBeCloseTo(0, 5);
+    expect(center(scene, 0)[1]).toBeCloseTo(0, 5); // starts on the car
+    let last = 0;
+    for (let i = 1; i < 9; i++) {
+      const y = center(scene, i)[1];
+      expect(y).toBeGreaterThan(last); // moves over to the path
+      expect(y).toBeLessThan(1.2);
+      last = y;
+    }
+    for (const i of [9, 20, 40]) {
+      expect(center(scene, i)[0]).toBeCloseTo(i, 5);
+      expect(center(scene, i)[1]).toBeCloseTo(1.2, 5); // the path as sent
+    }
+  });
+
+  it("meets the path with the heading of the path", () => {
+    // A path that runs 0.1 m to the left per meter: the last step of the way in does the same.
+    const scene = build(
+      Array.from({ length: 20 }, (_, i) => [i + 10, 0.1 * i] as [number, number]),
+    );
+    expect(center(scene, 10)[1] - center(scene, 9)[1]).toBeCloseTo(0.1, 1);
+  });
+
+  it("leaves a path that starts at the car as it is", () => {
+    const scene = build(
+      Array.from({ length: 40 }, (_, i) => [i, 0.001 * i * i] as [number, number]),
+    );
+    expect(positions(scene).length).toBe(40 * 6);
+    for (const i of [0, 5, 30]) expect(center(scene, i)[1]).toBeCloseTo(0.001 * i * i, 5);
+  });
+
+  it("leaves a path that starts far ahead as it is", () => {
+    const scene = build(Array.from({ length: 10 }, (_, i) => [i + 30, 1.2] as [number, number]));
+    expect(positions(scene).length).toBe(10 * 6);
+  });
+
+  it("leaves a path in the map frame as it is", () => {
+    const scene = build(ahead, "map");
+    expect(positions(scene).length).toBe(32 * 6);
+    expect(center(scene, 0)[1]).toBeCloseTo(1.2, 5);
+  });
+});
