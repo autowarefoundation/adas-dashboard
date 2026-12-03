@@ -78,6 +78,20 @@ export function withPageFcw(alerts: ActiveAlert[], warn: boolean): ActiveAlert[]
   return rest.length < alerts.length ? [...rest, FCW_CAUTION] : rest;
 }
 
+// The stack's AEB counts only on a collision course: the page has a TTC on the
+// scale of the TTC bar, or the page already holds the AEB. VisionPilot sets its
+// AEB for a brake command below -5 m/s², whatever the cause. A short path with a
+// tight bend gives such a command through the curve speed limit, with no vehicle
+// near. Without a collision course the AEB counts as the stack's FCW.
+export function confirmAeb(
+  alerts: ActiveAlert[],
+  ttcS: number | null,
+  held: boolean,
+): ActiveAlert[] {
+  if (held || (ttcS !== null && ttcS < TTC_BAR_MAX_S)) return alerts;
+  return alerts.map((a) => (a.code === "AEB" ? { ...a, code: "FCW" } : a));
+}
+
 export const AEB_ALERT: ActiveAlert = {
   code: "AEB",
   severity: "critical",
@@ -99,6 +113,10 @@ export class AebHold {
 
   reset(): void {
     this.v0 = null;
+  }
+
+  get active(): boolean {
+    return this.v0 !== null;
   }
 
   // tS is the page clock in seconds. Returns true while the AEB shows.
