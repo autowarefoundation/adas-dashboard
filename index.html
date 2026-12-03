@@ -19,6 +19,8 @@
         --ego: #d9d9d9;
         --alert: #b91c1c;
         --on-alert: #ffffff;
+        --warn: #facc15;
+        --on-warn: #1c1917;
         --takeover: #fb923c;
         --ambient: #334455;
         --fg: #94a3b8;
@@ -51,6 +53,8 @@
         --ego: #ffffff;
         --alert: #b91c1c;
         --on-alert: #ffffff;
+        --warn: #eab308;
+        --on-warn: #1c1917;
         --takeover: #f97316;
         --ambient: #ffffff;
         --fg: #475569;
@@ -187,7 +191,11 @@
         letter-spacing: 0.08em;
         white-space: nowrap;
       }
-      #alert-pill[data-severity="warn"],
+      #alert-pill[data-severity="warn"] {
+        background: var(--warn);
+        border: 1px solid var(--warn);
+        color: var(--on-warn);
+      }
       #alert-pill[data-severity="critical"],
       #alert-pill[data-severity="lost"] {
         background: var(--alert);

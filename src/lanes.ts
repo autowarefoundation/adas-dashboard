@@ -20,6 +20,7 @@ export class LaneManager {
   private rawLanes: RawLane[] = [];
   private frame: "ego" | "map" = "ego";
   private alertKinds: string[] = [];
+  private alertColor = palette.alert;
   private lost = false;
   private opacity = 1;
 
@@ -41,11 +42,12 @@ export class LaneManager {
   }
 
   // Color every lane whose kind is in the list (e.g. ["left", "right"]).
-  setAlertKinds(kinds: string[]): void {
+  setAlertKinds(kinds: string[], color = palette.alert): void {
     this.alertKinds = kinds;
+    this.alertColor = color;
     for (const { kind, line } of this.lines) {
       (line.material as THREE.MeshBasicMaterial).color.setHex(
-        kinds.includes(kind) ? palette.alert : palette.lane,
+        kinds.includes(kind) ? color : palette.lane,
       );
     }
   }
@@ -82,7 +84,7 @@ export class LaneManager {
       if (entry.kind !== lane.kind) {
         entry.kind = lane.kind;
         (entry.line.material as THREE.MeshBasicMaterial).color.setHex(
-          this.alertKinds.includes(lane.kind) ? palette.alert : palette.lane,
+          this.alertKinds.includes(lane.kind) ? this.alertColor : palette.lane,
         );
       }
 

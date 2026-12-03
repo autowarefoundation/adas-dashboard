@@ -45,8 +45,10 @@ export type Banner = { text: string; code?: string; kind: "lost" | "takeover"; o
 
 export const ALERT_DEFAULT_HOLD_S = 1.5;
 
-// The AEB over the other critical alerts over the warn alerts.
-const rank = (a: ActiveAlert): number => (a.code === "AEB" ? 2 : a.severity === "critical" ? 1 : 0);
+// The AEB over the other critical alerts over the warn alerts. Of the warn
+// alerts, the FCW is first: a vehicle ahead over a lane line.
+const rank = (a: ActiveAlert): number =>
+  a.code === "AEB" ? 3 : a.severity === "critical" ? 2 : a.code === "FCW" ? 1 : 0;
 
 // The pill shows one alert. That alert stays for holdS after its last frame, and
 // only a higher alert replaces it before that (design section 6.3). A stack that
@@ -79,7 +81,11 @@ export class AlertPill {
     this.live = alerts.filter((a) => a.severity === "critical" || a.severity === "warn");
     const best = this.best();
     const higher = best && (!this.top || rank(best) > rank(this.top));
-    const next = higher ? best : this.live.find((a) => a.code === this.top?.code);
+    // The shown alert at a lower level does not count: the higher level holds.
+    const top = this.top;
+    const next = higher
+      ? best
+      : this.live.find((a) => a.code === top?.code && rank(a) >= rank(top));
     this.topLive = next !== undefined;
     if (next) this.setTop(next);
   }

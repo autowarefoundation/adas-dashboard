@@ -331,12 +331,23 @@ function animate() {
 
   // Apply alert targets to scene objects using the held list so the alert
   // hold also covers the ring, trajectory, and lane colors (design §6.3).
-  const targets = new Set(alertPill.held.map((a) => a.target).filter(Boolean) as string[]);
-  objManager.setLeadAlert(targets.has("lead"));
-  trajectory.setAlert(targets.has("trajectory") || alertPill.held.some((a) => a.code === "AEB"));
+  // A target is red for a critical alert and yellow for a warn alert.
+  const held = alertPill.held;
+  const targets = new Set(held.map((a) => a.target).filter(Boolean) as string[]);
+  const colorOf = (target: string) =>
+    held.some((a) => a.target === target && a.severity === "critical")
+      ? palette.alert
+      : palette.warn;
+  const aeb = held.some((a) => a.code === "AEB");
+  objManager.setLeadAlert(targets.has("lead"), colorOf("lead"));
+  trajectory.setAlert(
+    aeb || targets.has("trajectory"),
+    aeb ? palette.alert : colorOf("trajectory"),
+  );
   const departure = ["left", "right"].filter((kind) => targets.has(`lane_${kind}`));
-  laneManager.setAlertKinds(departure);
-  trajectory.setEdgeAlert((departure[0] as "left" | "right" | undefined) ?? null);
+  const laneColor = colorOf(`lane_${departure[0]}`);
+  laneManager.setAlertKinds(departure, laneColor);
+  trajectory.setEdgeAlert((departure[0] as "left" | "right" | undefined) ?? null, laneColor);
 
   // --- who has control (Takeover and Stopped) ---
   const control = newestOfType("control") as ControlMsg | undefined;
