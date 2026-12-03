@@ -201,6 +201,22 @@ describe("collectAlerts", () => {
   it("treats a message without a list as empty", () => {
     expect(collectAlerts([{ type: "alerts" }])).toEqual([]);
   });
+
+  it("shows a lane departure warning sent at info as warn on its lane side", () => {
+    // What VisionPilot sends.
+    const msg = {
+      type: "alerts",
+      alerts: [
+        { code: "LLDW", severity: "info", text: "Drifting left", target: "trajectory" },
+        { code: "RLDW", severity: "info", text: "Drifting right", target: "trajectory" },
+      ],
+    };
+    expect(collectAlerts([msg])).toEqual([
+      { code: "LLDW", severity: "warn", text: "Drifting left", target: "lane_left" },
+      { code: "RLDW", severity: "warn", text: "Drifting right", target: "lane_right" },
+    ]);
+    expect(collectAlerts([msg], false)).toEqual([]);
+  });
 });
 
 describe("AlertPill.setBanner", () => {

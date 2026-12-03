@@ -32,6 +32,13 @@ describe("loadConfig", () => {
     expect(c.camera_url).toBe("http://x/");
   });
 
+  it("takes ldw=0 and ldw=1 from the query and drops other values", () => {
+    expect(loadConfig(new URLSearchParams(""), file).ldw).toBeUndefined();
+    expect(loadConfig(new URLSearchParams("ldw=0"), file).ldw).toBe(false);
+    expect(loadConfig(new URLSearchParams("ldw=1"), { ...file, ldw: false }).ldw).toBe(true);
+    expect(loadConfig(new URLSearchParams("ldw=off"), file).ldw).toBeUndefined();
+  });
+
   it("drops a scalar override whose value the type does not allow", () => {
     const q = new URLSearchParams("units=furlongs&theme=light");
     const c = loadConfig(q, file);
