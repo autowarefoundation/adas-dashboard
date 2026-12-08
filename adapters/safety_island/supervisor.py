@@ -34,7 +34,6 @@ def messages(
     prev: str | None,
     tick: int,
     cmd: tuple[float, float] | None,
-    stack_name: str,
     device: str = DEVICE,
 ) -> list[dict]:
     """One loop step. cmd is the last (steer_rad, accel_mps2). prev is None on a first step."""
@@ -50,7 +49,7 @@ def messages(
         alert = {
             "code": "SI_STOP",
             "severity": "critical",
-            "text": f"{stack_name} lost. Emergency Stop by Safety Island",
+            "text": f"Emergency Stop by {NAME}",
         }
         out.append(
             {

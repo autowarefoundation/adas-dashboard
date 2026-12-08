@@ -11,7 +11,7 @@ def test_authority_follows_the_arbiter_rule():
 
 
 def test_supervisor_step_carries_the_command_and_the_alert():
-    msgs = sv.messages(1.0, "supervisor", "stack", 3, (0.01, -3.0), "VisionPilot")
+    msgs = sv.messages(1.0, "supervisor", "stack", 3, (0.01, -3.0))
     for m in msgs:
         schema.validate(m)
     control, status, alerts = msgs
@@ -22,13 +22,13 @@ def test_supervisor_step_carries_the_command_and_the_alert():
         {
             "code": "SI_STOP",
             "severity": "critical",
-            "text": "VisionPilot lost. Emergency Stop by Safety Island",
+            "text": "Emergency Stop by Safety Island",
         }
     ]
 
 
 def test_a_non_finite_command_field_is_dropped_and_authority_stays():
-    control = sv.messages(1.0, "supervisor", "stack", 3, (float("nan"), -3.0), "VisionPilot")[0]
+    control = sv.messages(1.0, "supervisor", "stack", 3, (float("nan"), -3.0))[0]
     schema.validate(control)
     assert control["authority"] == "supervisor"
     assert "steer_rad" not in control
@@ -36,7 +36,7 @@ def test_a_non_finite_command_field_is_dropped_and_authority_stays():
 
 
 def test_stack_step_before_any_command():
-    msgs = sv.messages(1.0, "stack", None, 0, None, "Stack")
+    msgs = sv.messages(1.0, "stack", None, 0, None)
     for m in msgs:
         schema.validate(m)
     control, status, alerts = msgs
@@ -47,9 +47,9 @@ def test_stack_step_before_any_command():
 
 
 def test_status_and_alerts_at_1_hz_and_on_change():
-    assert len(sv.messages(1.0, "stack", "stack", 3, None, "Stack")) == 1
-    assert len(sv.messages(1.0, "stack", "stack", 10, None, "Stack")) == 3
-    assert len(sv.messages(1.0, "supervisor", "stack", 3, (0.0, -3.0), "Stack")) == 3
+    assert len(sv.messages(1.0, "stack", "stack", 3, None)) == 1
+    assert len(sv.messages(1.0, "stack", "stack", 10, None)) == 3
+    assert len(sv.messages(1.0, "supervisor", "stack", 3, (0.0, -3.0))) == 3
 
 
 def test_hello_validates():
@@ -61,6 +61,6 @@ def test_hello_validates():
 def test_the_device_name_is_an_option():
     assert sv.hello(1.0)["device"] == "Cortex-R52"
     assert sv.hello(1.0, device="Cortex-R82")["device"] == "Cortex-R82"
-    status = sv.messages(1.0, "stack", None, 0, None, "Stack", device="Cortex-R82")[1]
+    status = sv.messages(1.0, "stack", None, 0, None, device="Cortex-R82")[1]
     schema.validate(status)
     assert status["device"] == "Cortex-R82"

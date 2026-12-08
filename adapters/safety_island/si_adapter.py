@@ -46,7 +46,7 @@ async def run(args: argparse.Namespace) -> None:
         cmd = last[0]
         auth = supervisor.authority(cmd[0] if cmd else None, time.monotonic())
         msgs = supervisor.messages(
-            now_ms(), auth, prev, tick, cmd[1:] if cmd else None, args.stack_name, args.device
+            now_ms(), auth, prev, tick, cmd[1:] if cmd else None, args.device
         )
         return auth, msgs
 
@@ -64,7 +64,6 @@ async def run(args: argparse.Namespace) -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--stack-name", default="Stack", help="the name in the takeover alert text")
     ap.add_argument(
         "--device", default=supervisor.DEVICE, help="the Safety Island core on the page"
     )

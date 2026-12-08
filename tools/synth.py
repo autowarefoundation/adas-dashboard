@@ -176,7 +176,7 @@ def generate(out_dir: pathlib.Path) -> None:
                             {
                                 "code": "SI_STOP",
                                 "severity": "critical",
-                                "text": "VisionPilot lost. Emergency Stop by Safety Island",
+                                "text": "Emergency Stop by Safety Island",
                             }
                         ]
                         if engaged
